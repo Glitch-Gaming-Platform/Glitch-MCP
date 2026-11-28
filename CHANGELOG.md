@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- New `glitch_market_research`: the Glitch Research page from your AI (search
+  Steam games and studios, company enrichment, social history, metrics). The
+  lead score, contacts and emails, and CSV exports need Glitch sales access.
+
 ## 0.6.0 — November 28, 2026
 
 - Glitch MCP pricing is one plan: $10/month per game, and every paid Glitch

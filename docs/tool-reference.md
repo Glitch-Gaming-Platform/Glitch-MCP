@@ -472,6 +472,28 @@ Input:
 }
 ```
 
+### glitch_market_research
+
+The Glitch Research page (https://www.glitch.fun/research) through MCP. Needs
+`reports:read`.
+
+- `filters`: filters, quick filters, sorts and whether the account has sales access.
+- `list`: search Steam games and studios: `search`, `quick_filter`, `genre`,
+  `category`, `platform`, `release_window`, release dates, follower, player and
+  review ranges, `publisher_country`, `publisher_class`, `sort_by`, paging.
+- `game`: one game (`game_id`, a research id or Steam app ID) with profile,
+  Steam details, traction, company enrichment, social history and metric snapshots.
+- `export_list`, `export_game`: a CSV download link valid for 24 hours.
+
+Sales access (the market research grant on the business account) adds the lead
+score, the `sales_priority` and `contacts` sorts, the `ready_to_contact` and
+`has_email` filters, contacts and emails, and CSV exports. Without it those are
+left out and exports return `sales_access_required`.
+
+```json
+{ "operation": "list", "genre": ["Strategy"], "release_window": "upcoming_90", "sort_by": "followers" }
+```
+
 ### glitch_get_analytics_report
 
 Runs one canonical dashboard report without starting or billing an Agent run.

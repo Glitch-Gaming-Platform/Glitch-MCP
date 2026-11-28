@@ -33,6 +33,7 @@ describe("Glitch MCP tools", () => {
       "glitch_get_attribution_reports",
       "glitch_get_cross_device_reports",
       "glitch_research_steam_games",
+      "glitch_market_research",
       "glitch_get_steam_financials",
       "glitch_sync_steam_financials",
       "glitch_get_game_monetization",
@@ -430,6 +431,29 @@ describe("Glitch MCP tools", () => {
     const text = JSON.stringify(result.content);
     expect(text).toContain("ranks #2 of 2");
     expect(text).toContain("[Rival](https://store.steampowered.com/app/2)");
+  });
+
+  it("runs market research and shows sales-only columns only with sales access", async () => {
+    const mock = createFetchMock(() => jsonResponse({ data: {
+      operation: "list", sales_access: false, meta: { total: 1 },
+      games: [{ name: "Rival", steam_url: "https://store.steampowered.com/app/2", release: { date: "2026-12-01" }, traction: { followers: 1200, current_players: 40 }, enrichment: { publisher_country: "Canada" } }],
+    } }));
+    const client = new GlitchClient(config, mock.fetch);
+    const result = await callTool("glitch_market_research", client, { operation: "list", genre: ["Strategy"], quick_filter: ["upcoming_launches"] });
+
+    expect(result.isError).toBeUndefined();
+    expect(mock.requests[0]?.url).toBe("https://mcp.example.test/mcp/v1/titles/title_default/market-research/list");
+    expect(JSON.parse(String(mock.requests[0]?.init?.body))).toEqual({ genre: ["Strategy"], quick_filter: ["upcoming_launches"] });
+    const text = JSON.stringify(result.content);
+    expect(text).toContain("No sales access");
+    expect(text).not.toContain("Lead score");
+  });
+
+  it("requires game_id for a market research game", async () => {
+    const mock = createFetchMock(() => jsonResponse({ data: {} }));
+    const client = new GlitchClient(config, mock.fetch);
+    await expect(callTool("glitch_market_research", client, { operation: "game" })).rejects.toThrow(/game_id/);
+    expect(mock.requests).toHaveLength(0);
   });
 
   it("requires report keys for Steam research reports", async () => {

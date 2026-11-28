@@ -374,6 +374,10 @@ The adapter exposes a guarded tool surface. Social primitives are discovered dyn
   around your launch, with reviews, price, players and your rank), `search`,
   `game` (details and daily player history) and `reports` (pricing fit, demand
   proxy, marketing angles and more). Needs only `reports:read`.
+- `glitch_market_research` — the Glitch Research page from your AI: search Steam
+  games and studios by release window, traction, genre, platform and publisher,
+  with company enrichment, social history and metrics. Lead score, contacts and
+  emails, and CSV exports need Glitch sales access.
 - `glitch_get_steam_financials` — Steam sales and wishlists from the Steamworks Financial API, synced into Glitch
   (dashboard: `/reports/<title_id>/title/sales?tab=steam`): revenue, units, refunds, taxes and key activations by day,
   country, region, product, platform, discount and price point; wishlists by day, country, language and platform;
