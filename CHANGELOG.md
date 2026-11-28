@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.1 — November 28, 2026
 
 - New `glitch_market_research`: the Glitch Research page from your AI (search
   Steam games and studios, company enrichment, social history, metrics). The
