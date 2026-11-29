@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.2 — November 29, 2026
+
+- `glitch_research_steam_games` returns each game's social media followers
+  (followers per platform and top linked profiles from the accounts on its Steam
+  page) and can sort by `social_followers`.
+- New `reviews` operation: players' written Steam reviews for any game, filtered
+  by positive or negative, recent or most helpful, language and date range, up
+  to 200 per call with paging. Reviews are stored by Glitch and refreshed from
+  Steam at most once a day.
+
 ## 0.6.1 — November 28, 2026
 
 - New `glitch_market_research`: the Glitch Research page from your AI (search
