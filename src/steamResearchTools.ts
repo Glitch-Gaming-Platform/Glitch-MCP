@@ -26,7 +26,7 @@ const research = z.object({
   history_days: z.number().int().min(1).max(180).optional().describe("game: days of daily player history (default 30)."),
   max_price: z.number().min(0).optional().describe("search: highest price in the collected currency."),
   min_reviews: z.number().int().min(0).optional().describe("search: minimum Steam review count."),
-  sort: z.enum(["similarity", "peak_players", "current_players", "reviews", "positive_rate", "recommendations", "release_date"]).optional()
+  sort: z.enum(["similarity", "peak_players", "current_players", "reviews", "positive_rate", "recommendations", "social_followers", "release_date"]).optional()
     .describe("comparables default similarity; search default peak_players (highest sampled players in the last 30 days)."),
   limit: z.number().int().min(1).max(50).optional().describe("Games to return (comparables default 15, search default 20)."),
   report_keys: z.array(z.string().trim().min(2).max(80)).min(1).max(8).optional()
@@ -41,8 +41,8 @@ const num = (value: unknown): string => (typeof value === "number" ? value.toLoc
 
 function table(rows: Row[], extraHeader = "", extra: (row: Row) => string = () => ""): string {
   if (!rows.length) return "_No games matched._";
-  const header = `| Game | Released | Reviews | Positive | Price | Peak players 30d | Now${extraHeader ? ` | ${extraHeader}` : ""} |`;
-  const divider = `|---|---|---|---|---|---|---${extraHeader ? "|---" : ""}|`;
+  const header = `| Game | Released | Reviews | Positive | Price | Peak players 30d | Now | Social followers${extraHeader ? ` | ${extraHeader}` : ""} |`;
+  const divider = `|---|---|---|---|---|---|---|---${extraHeader ? "|---" : ""}|`;
   const lines = rows.map((row) => {
     const price = typeof row.price === "number" ? `${row.price} ${row.currency ?? ""}`.trim() : "—";
     const positive = typeof row.positive_rate === "number" ? `${row.positive_rate}%` : "—";
@@ -54,6 +54,7 @@ function table(rows: Row[], extraHeader = "", extra: (row: Row) => string = () =
       price,
       num(row.peak_players_30d),
       num(row.current_players),
+      num(row.social_followers),
     ];
     if (extraHeader) cells.push(extra(row));
     return `| ${cells.join(" | ")} |`;
@@ -103,7 +104,7 @@ export const steamResearchToolDefinitions: GlitchToolDefinition[] = [
   {
     name: "glitch_research_steam_games",
     title: "Research Steam Games",
-    description: "Research the Steam market from the catalog Glitch collects (300k+ Steam games with genres, features, prices, reviews and player counts sampled every few hours). Use comparables for a competitive set: games similar to yours released around your launch, with reviews, price and peak players, and where your game ranks. Use search to find games by name, genre, feature, release window, price or reviews; game for one game's details and daily player history; reports for deeper Steam report-engine analysis such as pricing fit, demand proxy and marketing angles. Read-only: needs reports:read, no Glitch Agent run or subscription, and never changes your game. Steam does not publish sales, so treat reviews, players and recommendations as demand signals.",
+    description: "Research the Steam market from the catalog Glitch collects (300k+ Steam games with genres, features, prices, reviews, player counts sampled every few hours, and social media followers on the accounts linked from each Steam page). Use comparables for a competitive set: games similar to yours released around your launch, with reviews, price and peak players, and where your game ranks. Use search to find games by name, genre, feature, release window, price or reviews; game for one game's details and daily player history; reports for deeper Steam report-engine analysis such as pricing fit, demand proxy and marketing angles. Read-only: needs reports:read, no Glitch Agent run or subscription, and never changes your game. Steam does not publish sales, so treat reviews, players and recommendations as demand signals.",
     inputSchema: research.shape,
     validationSchema: research,
     readOnlyHint: true,
