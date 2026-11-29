@@ -456,6 +456,23 @@ describe("Glitch MCP tools", () => {
     expect(mock.requests).toHaveLength(0);
   });
 
+  it("reads Steam reviews for analysis", async () => {
+    const mock = createFetchMock(() => jsonResponse({ data: {
+      operation: "reviews", game: { app_id: 2, name: "Rival" }, summary: { total_reviews: 565, review_score: "Mostly Positive" },
+      reviews: [{ recommended: true, hours_at_review: 12.5, text: "Great co-op, the building loop is addictive." }, { recommended: false, hours_at_review: 1.2, text: "Crashes on launch." }],
+      next_cursor: "AoJ4abc", data_notes: [],
+    } }));
+    const client = new GlitchClient(config, mock.fetch);
+    const result = await callTool("glitch_research_steam_games", client, { operation: "reviews", app_id: "2", review_type: "negative", limit: 100 });
+
+    expect(result.isError).toBeUndefined();
+    expect(mock.requests[0]?.url).toBe("https://mcp.example.test/mcp/v1/titles/title_default/steam/research/reviews");
+    expect(JSON.parse(String(mock.requests[0]?.init?.body))).toEqual({ app_id: "2", review_type: "negative", limit: 100 });
+    const text = JSON.stringify(result.content);
+    expect(text).toContain("2 reviews returned (1 positive, 1 negative) of 565 total");
+    expect(text).toContain("next_cursor");
+  });
+
   it("requires report keys for Steam research reports", async () => {
     const mock = createFetchMock(() => jsonResponse({ data: {} }));
     const client = new GlitchClient(config, mock.fetch);
