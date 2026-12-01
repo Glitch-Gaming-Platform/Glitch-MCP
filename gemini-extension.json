@@ -1,0 +1,10 @@
+{
+  "name": "glitch-mcp",
+  "version": "0.6.2",
+  "description": "Game marketing, Steam market research, analytics, creator campaigns and social content workflows for game developers.",
+  "mcpServers": {
+    "glitch": {
+      "httpUrl": "https://api.glitch.fun/mcp"
+    }
+  }
+}

@@ -216,7 +216,13 @@ registration and Client ID Metadata Documents).
   your account's connectors.
 - **ChatGPT:** Settings → Apps (enable Developer mode under Advanced if asked) →
   create a connector named Glitch with the URL and OAuth → approve on glitch.fun.
-- **Gemini CLI:**
+- **Gemini CLI:** Install the hosted OAuth connector as a Gemini CLI extension:
+
+  ```bash
+  gemini extensions install https://github.com/Glitch-Gaming-Platform/Glitch-MCP
+  ```
+
+  Alternatively, add only the remote MCP server (do not configure both):
 
   ```bash
   gemini mcp add --transport http glitch https://api.glitch.fun/mcp
