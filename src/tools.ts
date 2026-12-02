@@ -53,6 +53,7 @@ import { marketResearchToolDefinitions } from "./marketResearchTools.js";
 import { campaignBudgetToolDefinitions } from "./campaignBudgetTools.js";
 import { marketingToolDefinitions } from "./marketingTools.js";
 import { progressionToolDefinitions } from "./progressionTools.js";
+import { businessAccountToolDefinitions } from "./businessAccountTools.js";
 
 /** Maximum upload size (50 MB), matching the hosted facade's limit. */
 const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
@@ -3080,7 +3081,8 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
   ...influencerCampaignToolDefinitions,
   ...campaignGameSourcingToolDefinitions,
   ...campaignBudgetToolDefinitions,
-  ...marketingToolDefinitions
+  ...marketingToolDefinitions,
+  ...businessAccountToolDefinitions
 ];
 
 export function registerGlitchTools(server: McpServer, client: GlitchClient): void {

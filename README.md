@@ -394,6 +394,9 @@ The adapter exposes a guarded tool surface. Social primitives are discovered dyn
 - `glitch_get_game_monetization` and `glitch_update_game_monetization` manage premium, rental, subscription pricing and the optional full-game premium purchase lock with confirmation and version checks. The validation tool exposes exact license metadata. See [premium-only access](docs/tool-reference.md#game-premium-only-access-and-license-details).
 - `glitch_get_social_capabilities` — list the authoritative platform matrix, connected schedulers, granular abilities, and every supported social operation
 - `glitch_social_operation` — execute a deterministic social read or explicitly confirmed mutation using an operation returned by the capability catalog
+- `glitch_list_business_accounts` — list the business accounts (communities that own your games) this credential can reach, with your role and manage link; a title token sees only its game's account and needs `community:read`
+- `glitch_get_business_account_capabilities` — your role and permissions, the role rules, Glitch MCP access, and every business account operation with its arguments and confirmation requirement
+- `glitch_business_account_operation` — manage the account, members and roles, invites, games (create, archive, unarchive), per-member game access, outreach templates, and (Owners only) billing; invites, removals, role changes, game archiving, access revokes, template deletes and billing changes need `confirm=true` after the developer approves
 - `glitch_start_agent_run`
 - `glitch_get_agent_run`
 - `glitch_wait_for_agent_run`

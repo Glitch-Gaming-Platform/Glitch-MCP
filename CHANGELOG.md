@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- Business account management: `glitch_list_business_accounts`,
+  `glitch_get_business_account_capabilities` and
+  `glitch_business_account_operation` manage the account settings, members and
+  roles, invites, games (create, archive, unarchive), per-member game access,
+  outreach templates and, for Owners, billing. Invites, removals, role changes,
+  game archiving, access revokes, template deletes and billing changes need
+  `confirm=true` after the developer approves. A title-scoped token only reaches
+  the business account that owns its game and needs the new `community:read`
+  ability (create a new token if you get `missing_ability`).
+- Error results keep `blockers`, `required_arguments` and `optional_arguments`
+  from the server as `upstreamContext`.
+
 ## 0.6.3 — December 2, 2026
 
 - Clearer tool guidance so the AI gets calls right the first time:

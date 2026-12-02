@@ -88,6 +88,9 @@ POST /mcp/v1/titles/{title_id}/hosting/sites/{site_id}/services/estimate
 POST /mcp/v1/titles/{title_id}/hosting/sites/{site_id}/services/apply
 GET  /mcp/v1/titles/{title_id}/social/capabilities
 POST /mcp/v1/titles/{title_id}/social/operations/{operation}
+GET  /mcp/v1/business-accounts
+GET  /mcp/v1/business-accounts/{community_id}/capabilities
+POST /mcp/v1/business-accounts/{community_id}/operations/{operation}
 GET  /mcp/v1/titles/{title_id}/distribution
 GET  /mcp/v1/titles/{title_id}/distribution/platforms
 PUT  /mcp/v1/titles/{title_id}/distribution/connections/{platform}
@@ -108,6 +111,20 @@ GET  /mcp/v1/titles/{title_id}/tokens
 POST /mcp/v1/titles/{title_id}/tokens
 DELETE /mcp/v1/titles/{title_id}/tokens/{token_id}
 ```
+
+Business account routes need `community:read` (list, capabilities, reads),
+`community:manage` (account, member, invite, game, game access and template
+changes) or `community:billing` (Owner-only billing). A title-scoped token only
+reaches the business account that owns its game (403
+`title_token_scope_mismatch` otherwise); tokens created before these abilities
+existed get 403 `missing_ability`. Operations take `{ "arguments": {...},
+"confirm": bool }` and return `{ "operation", "result" }`. Confirm-gated
+operations return 409 `confirmation_required` without `confirm: true`; other
+errors include 422 `missing_arguments` (with `required_arguments`), 402
+`mcp_subscription_required`, 403 `admin_required` / `owner_required` /
+`not_a_member`, and 409 `last_owner`, `already_member`, `invite_pending`,
+`template_in_use` or `archive_blocked` (with `blockers`). The adapter surfaces
+`blockers`, `required_arguments` and `optional_arguments` as `upstreamContext`.
 
 Distribution routes need `distribution:read` (overview, catalog,
 store apps, artifacts, submissions, reports), `distribution:submit`

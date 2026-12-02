@@ -670,6 +670,31 @@ export class GlitchClient {
     );
   }
 
+  /** Business accounts (communities) this credential can manage; a title token sees only its game's account. */
+  async listBusinessAccounts(): Promise<JsonObject> {
+    return this.http.get<JsonObject>("/mcp/v1/business-accounts");
+  }
+
+  /** Authoritative business account operation catalog, roles and the caller's permissions. */
+  async businessAccountCapabilities(communityId: string): Promise<JsonObject> {
+    assertBusinessAccountId(communityId);
+    return this.http.get<JsonObject>(`/mcp/v1/business-accounts/${segment(communityId)}/capabilities`);
+  }
+
+  async businessAccountOperation(communityId: string, operation: string, args: JsonObject, confirm = false): Promise<JsonObject> {
+    assertBusinessAccountId(communityId);
+    return this.http.post<JsonObject>(
+      `/mcp/v1/business-accounts/${segment(communityId)}/operations/${segment(operation)}`,
+      { arguments: args, confirm }
+    );
+  }
+
+  /** Dashboard page for a business account (manage, billing, ...). */
+  businessAccountDashboardUrl(communityId: string, page: "manage" | "billing" | "subscribe" = "manage"): string {
+    const base = this.config.dashboardBaseUrl.replace(/\/+$/, "");
+    return `${base}/communities/${encodeURIComponent(communityId)}/${page}`;
+  }
+
   async startRun(titleId: string, body: JsonObject): Promise<JsonObject> {
     return this.http.post<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/runs`, body);
   }
@@ -1071,6 +1096,22 @@ export function runIsSettled(run: JsonObject): boolean {
     return true;
   }
   return isRunSettled(String(run.status || ""));
+}
+
+const BUSINESS_ACCOUNT_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Business account ids are UUIDs; reject anything else before it reaches a URL. */
+export function isBusinessAccountId(value: unknown): value is string {
+  return typeof value === "string" && BUSINESS_ACCOUNT_ID_PATTERN.test(value);
+}
+
+function assertBusinessAccountId(value: string): void {
+  if (!isBusinessAccountId(value)) {
+    throw new GlitchMcpError(
+      "validation_error",
+      "community_id must be a business account UUID. Call glitch_list_business_accounts to get it."
+    );
+  }
 }
 
 export function segment(value: string): string {

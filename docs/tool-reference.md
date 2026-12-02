@@ -715,6 +715,75 @@ Rules:
 - OAuth account connection remains a browser consent flow. Use the returned dashboard links to connect or reauthenticate accounts.
 - Results use `{ "operation": "...", "result": ... }`; asynchronous platform jobs retain their existing Glitch job/status fields.
 
+### Business accounts
+
+A business account (a Glitch community) owns games, members, invites, outreach
+templates and billing. These tools do not take `title_id`.
+
+Roles: Owners and Admins manage the account and see every game; Moderators and
+Members only see the games granted to them; only Owners see billing; the
+account always keeps one Owner; Admins cannot make or change Owners. Games are
+archived, never deleted.
+
+#### glitch_list_business_accounts
+
+Read-only. Returns `{ items: [{ id, name, subdomain, manage_url, my_role }], credential_scope }`
+where `credential_scope` is `user` or `single_title`. A title-scoped token
+(`GLITCH_API_TOKEN` for one game) only sees the business account that owns its
+game, and needs the `community:read` ability. Tokens created before that
+ability existed get 403 `missing_ability`: create a new MCP token.
+
+#### glitch_get_business_account_capabilities
+
+Read-only. Input:
+
+```json
+{ "community_id": "0b5f0c1e-8a43-4c1a-9a51-6f2d3c4b5a69" }
+```
+
+Returns `account`, `my_permissions` (`role`, `can_manage`,
+`can_manage_billing`, `assignable_roles`), `roles`, `mcp_access`, and every
+operation with `required_arguments`, `optional_arguments`, `requires_confirm`,
+`minimum_role`, `mcp_ability` and `available`. `community_id` must be a UUID.
+
+#### glitch_business_account_operation
+
+Input:
+
+```json
+{
+  "community_id": "0b5f0c1e-8a43-4c1a-9a51-6f2d3c4b5a69",
+  "operation": "invites.send",
+  "arguments": { "email": "artist@example.com", "role": "member", "game_ids": ["game_123"] },
+  "confirm": true
+}
+```
+
+| Group | Operations |
+| --- | --- |
+| Account | `account.get`, `account.update` (`fields`: name, tagline, description, subdomain, cname, cname_enabled, is_private, requires_invite, `disable_*`, `*_page`, `*_handle`, welcome newsletter fields) |
+| Members | `members.list` (role, q, page, per_page), `members.get` (user_id), `members.update_role`* (user_id, role), `members.remove`* (user_id, keep_game_access) |
+| Invites | `invites.list` (status pending/accepted/all), `invites.send`* (email, name, role, game_ids; emails the person), `invites.resend`* (invite_id), `invites.revoke`* (invite_id) |
+| Games | `games.list` (include_archived), `games.create` (name, short_description, long_description, developer, publisher, website_url, steam_url, release_date, age_rating), `games.archive`* (game_id), `games.unarchive` (game_id) |
+| Game access | `game_access.get` (user_id), `game_access.grant` (user_id, game_ids), `game_access.revoke`* (user_id, game_ids), `game_access.set`* (user_id, game_ids; replaces the list) |
+| Templates | `templates.list`, `templates.get` (template_id), `templates.create` (name, channel email/instagram/twitter/tiktok/youtube, subject, html_version or text_version, touch point fields such as `email_touch_point_2_subject`), `templates.update` (template_id + fields), `templates.delete`* (template_id) |
+| Billing (Owners) | `billing.subscriptions`, `billing.plans`, `billing.invoices` (limit), `billing.payment_methods`, `billing.change_plan`* (plan, subscription_id), `billing.cancel_subscription`* (subscription_id) |
+
+Operations marked * need `confirm=true`. Describe the exact change to the
+developer and get explicit approval first; the adapter refuses those operations
+locally without `confirm=true`, and the server returns 409
+`confirmation_required` for any other confirm-gated operation.
+
+`games.archive` hides the game and pauses its agents, campaigns, social
+schedulers and scheduled posts while keeping all data. It is blocked (409
+`archive_blocked`) while the game has paid agent plans or live hosting; the
+error lists each blocker and its fix. Other errors: 422 `missing_arguments`,
+402 `mcp_subscription_required` (with the subscribe link), 403
+`admin_required`, `owner_required`, `not_a_member`, `missing_ability` or
+`title_token_scope_mismatch`, 404, and 409 `last_owner`, `already_member`,
+`invite_pending` or `template_in_use`. Cards are entered on the billing page,
+never through MCP.
+
 ### glitch_start_agent_run
 
 Starts a Glitch Agent run.

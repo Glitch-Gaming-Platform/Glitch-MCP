@@ -175,7 +175,10 @@ describe("Glitch MCP tools", () => {
       "glitch_get_campaign_budget_caps",
       "glitch_update_campaign_budget_caps",
       "glitch_get_marketing_capabilities",
-      "glitch_marketing_operation"
+      "glitch_marketing_operation",
+      "glitch_list_business_accounts",
+      "glitch_get_business_account_capabilities",
+      "glitch_business_account_operation"
     ]);
   });
 

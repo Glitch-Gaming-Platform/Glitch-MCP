@@ -364,7 +364,7 @@ function errorForResponse(response: Response, payload: unknown): GlitchMcpError 
     ...(typeof objectPayload.errors === "object" && objectPayload.errors !== null ? { fieldErrors: objectPayload.errors as Record<string, unknown> } : {}),
     ...(typeof objectPayload.retryable === "boolean" ? { retryable: objectPayload.retryable } : {}),
     ...(typeof objectPayload.remediation === "string" && objectPayload.remediation.trim() ? { remediation: objectPayload.remediation.slice(0, 1000) } : {}),
-    ...(safeContext(objectPayload.context) ? { upstreamContext: safeContext(objectPayload.context) as Record<string, unknown> } : {})
+    ...(errorContext(objectPayload) ? { upstreamContext: errorContext(objectPayload) as Record<string, unknown> } : {})
   };
 
   if ((response.status === 403 || response.status === 409) && objectPayload.code === "human_approval_required") {
@@ -404,6 +404,34 @@ function safePresignedHeaders(headers: Record<string, string>): Record<string, s
     safe[name] = value;
   }
   return safe;
+}
+
+/**
+ * Top-level error fields some Glitch endpoints return instead of a `context`
+ * object (for example business account archive blockers or the arguments an
+ * operation needs). Only these known, non-secret keys are kept.
+ */
+const TOP_LEVEL_CONTEXT_KEYS = [
+  "blockers",
+  "required_arguments",
+  "optional_arguments",
+  "token_community_id",
+  "subscription_ids",
+  "subscribe_url"
+] as const;
+
+function errorContext(payload: Record<string, unknown>): Record<string, unknown> | undefined {
+  const explicit = safeContext(payload.context);
+  if (explicit) {
+    return explicit;
+  }
+  const picked: Record<string, unknown> = {};
+  for (const key of TOP_LEVEL_CONTEXT_KEYS) {
+    if (payload[key] !== undefined && payload[key] !== null) {
+      picked[key] = payload[key];
+    }
+  }
+  return Object.keys(picked).length ? safeContext(picked) : undefined;
 }
 
 /**

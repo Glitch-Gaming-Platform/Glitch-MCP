@@ -57,6 +57,43 @@ describe("GlitchClient", () => {
     });
   });
 
+  it("lists business accounts and forwards business account operations", async () => {
+    const communityId = "0b5f0c1e-8a43-4c1a-9a51-6f2d3c4b5a69";
+    const mock = createFetchMock((_request, index) => {
+      if (index === 0) {
+        return jsonResponse({ data: { items: [{ id: communityId, name: "Studio" }], credential_scope: "user" } });
+      }
+      if (index === 1) {
+        return jsonResponse({ data: { operations: [{ operation: "members.list" }], mcp_access: true } });
+      }
+      return jsonResponse({ data: { operation: "members.update_role", result: { user_id: "user_1", role: "admin" } } });
+    });
+    const client = new GlitchClient(config, mock.fetch);
+
+    expect(await client.listBusinessAccounts()).toEqual({ items: [{ id: communityId, name: "Studio" }], credential_scope: "user" });
+    expect(await client.businessAccountCapabilities(communityId)).toMatchObject({ mcp_access: true });
+    const result = await client.businessAccountOperation(communityId, "members.update_role", { user_id: "user_1", role: "admin" }, true);
+
+    expect(result).toEqual({ operation: "members.update_role", result: { user_id: "user_1", role: "admin" } });
+    expect(mock.requests.map((request) => request.url)).toEqual([
+      "https://mcp.example.test/mcp/v1/business-accounts",
+      `https://mcp.example.test/mcp/v1/business-accounts/${communityId}/capabilities`,
+      `https://mcp.example.test/mcp/v1/business-accounts/${communityId}/operations/members.update_role`
+    ]);
+    expect(mock.requests[2]?.init?.method).toBe("POST");
+    expect(mock.requests[2]?.body).toEqual({ arguments: { user_id: "user_1", role: "admin" }, confirm: true });
+    expect(client.businessAccountDashboardUrl(communityId)).toBe(`https://app.example.test/communities/${communityId}/manage`);
+  });
+
+  it("rejects a business account id that is not a UUID before calling the API", async () => {
+    const mock = createFetchMock(() => jsonResponse({ data: {} }));
+    const client = new GlitchClient(config, mock.fetch);
+
+    await expect(client.businessAccountCapabilities("../titles")).rejects.toMatchObject({ code: "validation_error" });
+    await expect(client.businessAccountOperation("not-a-uuid", "account.get", {})).rejects.toMatchObject({ code: "validation_error" });
+    expect(mock.requests).toHaveLength(0);
+  });
+
   it("queries title analytics through the hosted MCP facade", async () => {
     const mock = createFetchMock(() => jsonResponse({ data: { summary: { succeeded: 1 }, reports: [] } }));
     const client = new GlitchClient({ ...config, defaultTitleId: "title_default" }, mock.fetch);
