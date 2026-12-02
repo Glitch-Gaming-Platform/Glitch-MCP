@@ -1,7 +1,7 @@
 {
   "name": "glitch-mcp",
-  "version": "1.0.1",
-  "description": "Game marketing, Steam research, analytics, creator campaigns and social media for game developers.",
+  "version": "1.0.2",
+  "description": "Marketing productivity workflows for game studios: market research, reporting, campaign planning and social content drafts.",
   "author": {
     "name": "Glitch",
     "url": "https://www.glitch.fun"
@@ -41,14 +41,14 @@
             },
             {
               "description": "Research comparable Steam games",
-              "prompt": "Compare my sample game with similar releases on Steam.",
+              "prompt": "For Glitch Review Demo, use public reference Steam app ID 294100 (RimWorld) and a 180-day window to find comparable releases.",
               "tools_triggered": "find_steam_comparables",
-              "expected_behavior": "Return comparable games and distinguish reviews and player counts from sales."
+              "expected_behavior": "Return public Steam market data using the reference app ID, distinguish reviews and player counts from sales, and do not imply the demo game is linked to RimWorld."
             },
             {
               "description": "Research campaign lookalikes",
-              "prompt": "Find Twitch-active games similar to my sample game for its creator campaign. Do not change settings.",
-              "tools_triggered": "list_influencer_campaigns, get_campaign_sourcing_settings, find_streamed_lookalike_games",
+              "prompt": "For Glitch Review Demo, show the paused creator campaign, find the public IGDB ID for RimWorld, and research Twitch-active lookalike games. Do not save changes or contact creators.",
+              "tools_triggered": "list_influencer_campaigns, get_campaign_sourcing_settings, search_games, find_streamed_lookalike_games",
               "expected_behavior": "Return relevant game candidates without modifying the campaign."
             }
           ],
@@ -72,12 +72,12 @@
         }
       },
       "publication": {
-        "release_notes": "Clarify the listing name and marketing productivity category, declare OAuth with CIMD preference, and align review scenarios with the granular hosted tool catalog."
+        "release_notes": "Clarify the marketing productivity listing, remove pricing references, and specify public game references for reviewer research scenarios."
       },
       "interface": {
         "displayName": "Glitch",
-        "shortDescription": "Game marketing and analytics",
-        "longDescription": "Manage game marketing workflows and research from your Glitch account. Compare Steam releases, analyze game sessions and wishlists, research relevant Twitch game audiences, manage creator outreach drafts, and prepare social content. Access is limited to games you manage. Some operations require a paid Glitch plan and configured campaigns or social schedulers. Review changes before publishing or contacting creators.",
+        "shortDescription": "Game marketing workflows",
+        "longDescription": "Glitch is a marketing productivity tool for game developers and studio marketing teams. Research comparable Steam games, summarize game session and wishlist reports, research Twitch audiences, review creator campaign settings, and prepare social content drafts. Manage these workflows in one conversation using the games in your connected Glitch account. Campaign and social operations depend on the account configuration. Changes to campaigns and publishing require confirmation.",
         "developerName": "Glitch",
         "category": "Productivity",
         "capabilities": [
@@ -92,9 +92,9 @@
         "privacyPolicyURL": "https://www.glitch.fun/privacy",
         "termsOfServiceURL": "https://www.glitch.fun/terms",
         "defaultPrompt": [
-          "Research Steam games similar to my game.",
-          "Analyze my game's wishlist and session trends.",
-          "Find Twitch-active games for my influencer campaign."
+          "Compare my game with similar Steam releases.",
+          "Summarize my game’s session and wishlist reports.",
+          "Research relevant Twitch audiences for my creator campaign."
         ],
         "composerIcon": "./assets/glitch.png",
         "logo": "./assets/glitch.png"
