@@ -1,6 +1,6 @@
 {
   "name": "glitch-mcp",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "description": "Game marketing, Steam market research, analytics, creator campaigns and social content workflows for game developers.",
   "mcpServers": {
     "glitch": {

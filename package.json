@@ -1,6 +1,6 @@
 {
   "name": "glitch-mcp",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "description": "Public MCP adapter for Glitch game development prompts, design tools, analytics, hosting, and the hosted Glitch Agent service.",
   "type": "module",
   "publishConfig": {

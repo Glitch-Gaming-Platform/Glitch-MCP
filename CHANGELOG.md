@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.3 — December 2, 2026
+
+- Clearer tool guidance so the AI gets calls right the first time:
+  - Analytics report keys use the `family.report` form (for example
+    `earnings.summary`, `retention.d7`).
+  - Social operation arguments: read `required_arguments`,
+    `optional_arguments` and `notes` from `glitch_get_social_capabilities`.
+  - `guidance_id` comes from `glitch_list_guidance`, not a run or action id.
+  - File uploads list the allowed types (convert SVG or HTML to PNG or PDF).
+  - Influencer campaigns: creating one requires `fields.deliverables`, and
+    `payment_method` is one of none, flat, performance or hybrid.
+- Reddit community research works without a social scheduler.
+
 ## 0.6.2 — November 29, 2026
 
 - `glitch_research_steam_games` returns each game's social media followers
