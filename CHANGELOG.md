@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 — December 2, 2026
 
 - Business account management: `glitch_list_business_accounts`,
   `glitch_get_business_account_capabilities` and
