@@ -227,14 +227,14 @@ const analyticsCapabilitiesInput = z.object({
 
 const analyticsReportInput = z.object({
   ...optionalTitleShape,
-  report_key: z.string().trim().min(1).max(120).regex(/^[a-z0-9_.-]+$/),
+  report_key: z.string().trim().min(1).max(120).regex(/^[a-z0-9_.-]+$/).describe("Exact catalog key in family.report form from glitch_get_analytics_capabilities, e.g. sessions.details, retention.d7, wishlist.stats."),
   filters: analyticsFiltersSchema.default({}).describe("Report filters from glitch_get_analytics_capabilities."),
   fail_fast: z.boolean().default(false)
 });
 
 const analyticsFamilyInput = z.object({
   ...optionalTitleShape,
-  report_keys: z.array(z.string().trim().min(1).max(120)).max(25).optional().describe("Optional subset from the selected family's report catalog."),
+  report_keys: z.array(z.string().trim().min(1).max(120)).max(25).optional().describe("Optional exact catalog keys in family.report form (e.g. earnings.summary, retention.d7) from glitch_get_analytics_capabilities. Omit to run the family's default reports."),
   filters: analyticsFiltersSchema.default({}).describe("Common filters applied where supported, such as dates, platform, device, country, UTM, campaign, or scheduler."),
   report_filters: z.record(z.string().max(120), analyticsFiltersSchema).default({}).describe("Per-report filter overrides keyed by report key."),
   fail_fast: z.boolean().default(false).describe("Stop after the first unavailable report instead of returning partial results.")
@@ -259,7 +259,7 @@ const socialOperationInput = z.object({
   arguments: z
     .record(z.string(), z.unknown())
     .default({})
-    .describe("Operation-specific arguments. Read required_arguments from glitch_get_social_capabilities."),
+    .describe("Operation-specific arguments. Read required_arguments, optional_arguments and notes (accepted values and preconditions) from glitch_get_social_capabilities."),
   confirm: z
     .boolean()
     .default(false)
@@ -343,7 +343,7 @@ const guidanceInput = z.object({
 
 const answerGuidanceInput = z.object({
   ...optionalTitleShape,
-  guidance_id: guidanceIdSchema,
+  guidance_id: guidanceIdSchema.describe("The id of an item returned by glitch_list_guidance (not the run or action id)."),
   answer: z.string().trim().min(1).max(8000),
   payload: z.record(z.string(), z.unknown()).optional()
 });
@@ -372,7 +372,7 @@ const uploadFileInput = z.object({
     .min(1)
     .max(4096)
     .optional()
-    .describe("Path to a local file (image, video, or document) on the machine running this MCP. stdio only."),
+    .describe("Path to a local file on the machine running this MCP. stdio only. Allowed types: txt, md, csv, json, pdf, png, jpg, jpeg, webp, gif, mp4, mov, m4v, webm, doc, docx, xls, xlsx (convert SVG/HTML to PNG or PDF first)."),
   content_base64: z
     .string()
     .min(1)
