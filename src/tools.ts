@@ -1223,6 +1223,139 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
     }
   ),
 
+  defineTool(
+    "glitch_get_game_page",
+    "Get Game Page",
+    "Read everything on the game's public page that the developer manages: every editable field (name, tagline, descriptions, store/demo/trailer links, social pages and handles, dates, press kit, playtesting, branding terms, touch controls, is_live), the genres and available_genres, the main and banner images, and the gallery in display order with media ids. Returns the version the game page tools take as expected_version.",
+    z.object({ ...optionalTitleShape }),
+    true,
+    async (client, input) => {
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.gamePage(titleId);
+      return toolSuccess({ title: "Game page", data });
+    }
+  ),
+
+  defineTool(
+    "glitch_update_game_page",
+    "Update Game Page",
+    "Change fields on the game's public page. Pass field names from glitch_get_game_page in fields; fields left out stay as they are and null clears one. Optionally replace genres too. video_url is the YouTube/Vimeo trailer link. is_live=true publishes the game to the store (the one-time distribution fee must be paid first) and false unpublishes it. Prices and the free trial are in glitch_update_game_monetization; the gallery and images have their own tools. Show the developer the changes and get a clear yes, then call with confirm=true.",
+    z.object({
+      ...optionalTitleShape,
+      fields: z.record(z.string(), z.unknown()).default({}).describe("Field names and new values, e.g. { tagline, short_description, long_description, website_url, video_url, twitter_page, release_date, is_nsfw, is_live }."),
+      genres: z.array(z.union([z.string(), z.number().int()])).max(10).optional().describe("Replace the genres with these names or ids."),
+      expected_version: z.string().regex(/^[0-9a-f]{64}$/).optional().describe("version from glitch_get_game_page; nothing is saved if the page changed since."),
+      confirm: z.literal(true)
+    }),
+    false,
+    async (client, input) => {
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.updateGamePage(titleId, omitUndefined({
+        ...(input.fields as JsonObject),
+        genres: input.genres,
+        expected_version: input.expected_version,
+        confirm: true
+      }) as JsonObject);
+      return toolSuccess({ title: "Game page updated", data, links: data.public_url ? [{ name: "Open game page", url: String(data.public_url) }] : [] });
+    }
+  ),
+
+  defineTool(
+    "glitch_set_game_genres",
+    "Set Game Genres",
+    "Replace the game's genres (its store categories) with these genre names or ids from available_genres in glitch_get_game_page. At most 10. Get the developer's yes, then call with confirm=true.",
+    z.object({
+      ...optionalTitleShape,
+      genres: z.array(z.union([z.string(), z.number().int()])).max(10),
+      expected_version: z.string().regex(/^[0-9a-f]{64}$/).optional(),
+      confirm: z.literal(true)
+    }),
+    false,
+    async (client, input) => {
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.setGameGenres(titleId, omitUndefined({ genres: input.genres, expected_version: input.expected_version, confirm: true }) as JsonObject);
+      return toolSuccess({ title: "Game genres updated", data });
+    }
+  ),
+
+  defineTool(
+    "glitch_set_game_gallery",
+    "Set Game Gallery",
+    "Replace the screenshots and videos on the game's public page with exactly these media ids, in this order (up to 50). The first is the primary one, so put the trailer first. Files left out are removed from the page but not deleted. Use media ids from glitch_get_game_page or glitch_upload_game_media. Show the developer the new order and get a clear yes, then call with confirm=true.",
+    z.object({
+      ...optionalTitleShape,
+      media_ids: z.array(z.string().uuid()).max(50),
+      expected_version: z.string().regex(/^[0-9a-f]{64}$/).optional(),
+      confirm: z.literal(true)
+    }),
+    false,
+    async (client, input) => {
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.setGameGallery(titleId, omitUndefined({ media_ids: input.media_ids, expected_version: input.expected_version, confirm: true }) as JsonObject);
+      return toolSuccess({ title: "Game gallery updated", data, links: data.public_url ? [{ name: "Open game page", url: String(data.public_url) }] : [] });
+    }
+  ),
+
+  defineTool(
+    "glitch_set_game_images",
+    "Set Game Images",
+    "Set the game's main (cover) image and/or banner image from an image the game already has: a gallery media id from glitch_get_game_page or one from glitch_upload_game_media. Get the developer's yes, then call with confirm=true.",
+    z.object({
+      ...optionalTitleShape,
+      main_media_id: z.string().uuid().optional(),
+      banner_media_id: z.string().uuid().optional(),
+      expected_version: z.string().regex(/^[0-9a-f]{64}$/).optional(),
+      confirm: z.literal(true)
+    }),
+    false,
+    async (client, input) => {
+      if (!input.main_media_id && !input.banner_media_id) {
+        throw new GlitchMcpError("validation_error", "Give main_media_id, banner_media_id, or both.");
+      }
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.setGameImages(titleId, omitUndefined({
+        main_media_id: input.main_media_id,
+        banner_media_id: input.banner_media_id,
+        expected_version: input.expected_version,
+        confirm: true
+      }) as JsonObject);
+      return toolSuccess({ title: "Game images updated", data });
+    }
+  ),
+
+  defineTool(
+    "glitch_upload_game_media",
+    "Upload Game Page Media",
+    "Upload a local screenshot, trailer or clip (png, jpg, jpeg, webp, gif, mp4, mov, m4v, webm, up to 50 MB) for the game page. It goes into the game's media library without creating a social post, and returns the media_id to use with glitch_set_game_gallery or glitch_set_game_images. The public page doesn't change until you set the gallery or images.",
+    uploadFileInput.omit({ agent_run_id: true }),
+    false,
+    async (client, input) => {
+      const titleId = client.resolveTitleId(input.title_id);
+      const { bytes, fileName } = await loadUploadBytes(client, input);
+      const mimeType = inferMimeType(fileName, input.mime_type);
+      if (bytes.byteLength > MAX_UPLOAD_BYTES) {
+        throw new GlitchMcpError(
+          "validation_error",
+          `File is ${(bytes.byteLength / (1024 * 1024)).toFixed(1)} MB, which exceeds the ${MAX_UPLOAD_BYTES / (1024 * 1024)} MB limit.`
+        );
+      }
+      const data = await client.uploadMediaAsset(titleId, {
+        bytes,
+        fileName,
+        mimeType,
+        createTitleUpdate: false,
+        sourceMetadata: { source: "mcp_game_page" }
+      });
+      const media = (data.media ?? data) as JsonObject;
+      const mediaId = media.id ?? data.media_id;
+      return toolSuccess({
+        title: "Game page media uploaded",
+        summary: `Uploaded ${fileName}${mediaId ? ` as media ${String(mediaId)}` : ""}. Add it to the page with glitch_set_game_gallery or glitch_set_game_images.`,
+        data
+      });
+    }
+  ),
+
   defineTool("glitch_get_billing_status", "Get Billing Status", "Check whether this game has Glitch MCP access. Glitch MCP is $10/month per game, and every paid Glitch plan includes it. Returns the active plan, monthly Glitch Agent runs left, and the subscribe link.", billingInput, true, async (client, input) => {
     const titleId = client.resolveTitleId(input.title_id);
     const data = await client.billingStatus(titleId);

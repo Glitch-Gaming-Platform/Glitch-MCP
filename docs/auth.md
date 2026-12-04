@@ -121,6 +121,7 @@ Implemented abilities:
 
 ```text
 titles:read
+titles:write
 context:read
 billing:read
 runs:read

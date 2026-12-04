@@ -1,7 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.9.0 — December 4, 2026
 
+- Game page tools: `glitch_get_game_page`, `glitch_update_game_page`,
+  `glitch_set_game_genres`, `glitch_set_game_gallery`, `glitch_set_game_images`
+  and `glitch_upload_game_media` manage the public game page (every dashboard
+  field, publishing, genres, gallery order with the trailer first, and the main
+  and banner images). Changes need the new `titles:write` ability.
 - `glitch_schedule_game_discount`: the sale email now goes to everyone who plays
   games on Glitch, not only the game's players (they're emailed first).
 

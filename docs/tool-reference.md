@@ -1297,6 +1297,49 @@ For **trending hashtags**, use `operation: "tiktok.trending_hashtags"` and `argu
 
 Credentials remain server-side, `social:read` is required, and cross-title scheduler IDs are rejected. Check returned provider and HTTP status before describing data as current.
 
+## Game page
+
+Everything on the game's public page that the developer edits in the dashboard.
+Reads need `titles:read`; changes need `titles:write` (in the operator and
+developer token presets) and `confirm=true`. Every change accepts the
+`expected_version` from `glitch_get_game_page`; if the page changed since,
+nothing is saved.
+
+- `glitch_get_game_page` returns every editable field, the genres and
+  `available_genres`, the main and banner images, the gallery in display order
+  with media ids, `public_url`, `is_live` and `version`.
+- `glitch_update_game_page` changes the given `fields` (left-out fields stay,
+  `null` clears one) and can replace `genres`. Fields: name, tagline,
+  short_description, long_description, key_features, gameplay_mechanics,
+  narrative_setting, visual_audio_style, dlc_expansion_info,
+  system_requirements, critical_reception, instructions, developer, publisher,
+  age_rating, multiplayer_options, availability, platform_compatibility,
+  is_nsfw, is_live, release_date, anticipated_launch_date, demo_release_date,
+  early_access_date, website_url, steam_url, itch_url, apple_url, android_url,
+  demo_url, video_url (YouTube/Vimeo trailer), steam_appid, every
+  `<network>_page` and `<network>_handle` (twitter, facebook, instagram,
+  snapchat, tiktok, twitch, kick, reddit, youtube, paetron, github, pinterest,
+  steam, discord, bluesky), press_contact_name, press_contact_email,
+  is_media_kit, enable_playtesting, test_instructions, branding_terms_to_use,
+  branding_terms_to_avoid and touch_mapping_config.
+  - `is_live=true` publishes the game to the store once the one-time
+    distribution fee is paid; `false` unpublishes it.
+  - Other fields are refused with a pointer to the right tool: prices and the
+    free trial are in `glitch_update_game_monetization`, builds are in the
+    deployment tools.
+- `glitch_set_game_genres` replaces the genres (store categories) with names
+  or ids from `available_genres`, at most 10. Unknown genres are refused.
+- `glitch_set_game_gallery` replaces the gallery with exactly the given
+  `media_ids`, in order (up to 50). The first is the primary item, so put the
+  trailer first. Files left out are removed from the page, not deleted.
+- `glitch_set_game_images` sets the main (cover) and/or banner image from an
+  image the game already has.
+- `glitch_upload_game_media` uploads a local screenshot, trailer or clip into
+  the game's media library without creating a social post and returns its
+  media id. The page doesn't change until the gallery or images are set.
+- Only media that belongs to the game can be used: its gallery, its media
+  library, or files uploaded for it through the MCP. Store item art can't.
+
 ## Game discounts
 
 - `glitch_get_game_discounts` reads whether the game can run a sale (with reasons),

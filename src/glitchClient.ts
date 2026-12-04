@@ -257,6 +257,26 @@ export class GlitchClient {
     return this.http.post<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/discounts/${segment(discountId)}/end`, { confirm: true });
   }
 
+  async gamePage(titleId: string): Promise<JsonObject> {
+    return this.http.get<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/page`);
+  }
+
+  async updateGamePage(titleId: string, body: JsonObject): Promise<JsonObject> {
+    return this.http.patch<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/page`, body);
+  }
+
+  async setGameGenres(titleId: string, body: JsonObject): Promise<JsonObject> {
+    return this.http.put<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/page/genres`, body);
+  }
+
+  async setGameGallery(titleId: string, body: JsonObject): Promise<JsonObject> {
+    return this.http.put<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/page/gallery`, body);
+  }
+
+  async setGameImages(titleId: string, body: JsonObject): Promise<JsonObject> {
+    return this.http.put<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/page/images`, body);
+  }
+
   async billingStatus(titleId: string): Promise<JsonObject> {
     return this.http.get<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/billing`);
   }

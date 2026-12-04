@@ -5,4 +5,4 @@
  * duplicated instead of importing package.json so the compiled CLI stays simple
  * across Node.js ESM loader versions.
  */
-export const GLITCH_MCP_VERSION = "0.8.0";
+export const GLITCH_MCP_VERSION = "0.9.0";
