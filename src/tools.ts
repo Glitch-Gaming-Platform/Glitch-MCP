@@ -1185,7 +1185,7 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
   defineTool(
     "glitch_schedule_game_discount",
     "Start or Schedule a Game Discount",
-    "Put the game on sale: premium_percent_off and/or microtransactions_percent_off (applies to every in-game item), each more than 20% (21-90). days 1-14. start=now, or start=scheduled with starts_at up to 60 days ahead. It EMAILS THE GAME'S PLAYERS ONCE when the sale starts (email_enabled, default true; email_audience players) and BLOCKS ANOTHER DISCOUNT FOR 2 MONTHS from its start. Prices can't go up while it is scheduled or running. The discounted premium price must stay at least $1.00. In-game items need live Stripe checkout. Show the developer exactly what will happen and get a clear yes before calling with confirm=true.",
+    "Put the game on sale: premium_percent_off and/or microtransactions_percent_off (applies to every in-game item), each more than 20% (21-90). days 1-14. start=now, or start=scheduled with starts_at up to 60 days ahead. It EMAILS EVERYONE WHO PLAYS GAMES ON GLITCH ONCE when the sale starts, not only this game's players, who are emailed first (email_enabled, default true; email_audience players). Players who opted out, owners in a premium-only sale and the game's team are left out. It BLOCKS ANOTHER DISCOUNT FOR 2 MONTHS from its start. Prices can't go up while it is scheduled or running. The discounted premium price must stay at least $1.00. In-game items need live Stripe checkout. Show the developer exactly what will happen and get a clear yes before calling with confirm=true.",
     z.object({
       ...optionalTitleShape,
       confirm: z.literal(true),

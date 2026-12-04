@@ -44,7 +44,7 @@ describe("game discounts through the MCP protocol", () => {
     expect(end?.annotations?.readOnlyHint).toBe(false);
     expect(schedule?.inputSchema.required).toEqual(expect.arrayContaining(["confirm", "days"]));
     expect(end?.inputSchema.required).toEqual(expect.arrayContaining(["confirm", "discount_id"]));
-    expect(schedule?.description).toContain("EMAILS THE GAME'S PLAYERS ONCE");
+    expect(schedule?.description).toContain("EMAILS EVERYONE WHO PLAYS GAMES ON GLITCH ONCE");
     expect(schedule?.description).toContain("2 MONTHS");
     expect(mock.requests).toHaveLength(0);
   });

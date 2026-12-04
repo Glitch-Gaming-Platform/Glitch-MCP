@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `glitch_schedule_game_discount`: the sale email now goes to everyone who plays
+  games on Glitch, not only the game's players (they're emailed first).
+
 ## 0.8.0 — December 4, 2026
 
 - Game discounts: `glitch_get_game_discounts`, `glitch_schedule_game_discount`

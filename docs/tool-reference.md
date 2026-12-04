@@ -1308,8 +1308,10 @@ Credentials remain server-side, `social:read` is required, and cross-title sched
   `start=now` or `start=scheduled` with `starts_at` up to 60 days ahead.
   - One sale per game every 2 months, counted from each sale's start. A sale
     cancelled before it starts doesn't count; one ended early does.
-  - The game's players are emailed once, "[Game] now 30% Off", when the sale
-    starts. Owners are left out of a premium-only sale. Adult games send no email.
+  - Everyone who plays games on Glitch is emailed once, "[Game] now 30% Off",
+    when the sale starts, not only this game's players (they're emailed first).
+    Players who turned deal emails off, owners in a premium-only sale and the
+    game's team are left out. Adult games send no email.
   - The original price shown is the lowest price in the previous 30 days, and
     prices can't go up while a sale is scheduled or running.
   - The discounted premium price must stay at least $1.00. In-game item sales
