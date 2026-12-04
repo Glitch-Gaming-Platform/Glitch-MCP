@@ -1297,6 +1297,27 @@ For **trending hashtags**, use `operation: "tiktok.trending_hashtags"` and `argu
 
 Credentials remain server-side, `social:read` is required, and cross-title scheduler IDs are rejected. Check returned provider and HTTP status before describing data as current.
 
+## Game discounts
+
+- `glitch_get_game_discounts` reads whether the game can run a sale (with reasons),
+  premium and in-game item eligibility, `next_eligible_at`, the running and
+  scheduled sale, and past sales with email progress and purchases.
+- `glitch_schedule_game_discount` requires `commerce:write` and `confirm=true`.
+  Set `premium_percent_off` and/or `microtransactions_percent_off` (21-90, so more
+  than 20%; the item discount applies to every in-game item), `days` (1-14), and
+  `start=now` or `start=scheduled` with `starts_at` up to 60 days ahead.
+  - One sale per game every 2 months, counted from each sale's start. A sale
+    cancelled before it starts doesn't count; one ended early does.
+  - The game's players are emailed once, "[Game] now 30% Off", when the sale
+    starts. Owners are left out of a premium-only sale. Adult games send no email.
+  - The original price shown is the lowest price in the previous 30 days, and
+    prices can't go up while a sale is scheduled or running.
+  - The discounted premium price must stay at least $1.00. In-game item sales
+    need live Stripe checkout; Xsolla prices are set in Xsolla.
+- `glitch_end_game_discount` (`confirm=true`) ends a running sale now or cancels a
+  scheduled one.
+- `glitch_get_game_monetization` includes the running sale as `discount`.
+
 ## Game purchase-required access and license details
 
 - `glitch_get_game_monetization` reads current pricing, subscription eligibility,

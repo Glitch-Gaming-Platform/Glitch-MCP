@@ -1132,7 +1132,7 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
   defineTool(
     "glitch_get_game_monetization",
     "Get Game Monetization Settings",
-    "Read title-scoped premium, rental and subscription prices, the free trial settings (trial_enabled, trial_minutes), and the optional premium-purchase-required policy. Returns a version token for safe concurrent updates.",
+    "Read title-scoped premium, rental and subscription prices, the free trial settings (trial_enabled, trial_minutes), the optional premium-purchase-required policy, and the running sale (discount; manage it with the game discount tools). Returns a version token for safe concurrent updates.",
     z.object({ ...optionalTitleShape }),
     true,
     async (client, input) => {
@@ -1166,6 +1166,60 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
       const { title_id: _title, ...settings } = input;
       const data = await client.updateGameMonetization(titleId, omitUndefined(settings));
       return toolSuccess({ title: "Game monetization updated", summary: "Policy and pricing were saved after authoritative backend validation.", data });
+    }
+  ),
+
+  defineTool(
+    "glitch_get_game_discounts",
+    "Get Game Discounts",
+    "Read the game's discounts: whether it can run a sale now (and why not), the premium and in-game item eligibility, when the next sale may start (one sale per game every 2 months), the running and scheduled sale, and past sales with email progress and purchases.",
+    z.object({ ...optionalTitleShape }),
+    true,
+    async (client, input) => {
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.gameDiscounts(titleId);
+      return toolSuccess({ title: "Game discounts", data });
+    }
+  ),
+
+  defineTool(
+    "glitch_schedule_game_discount",
+    "Start or Schedule a Game Discount",
+    "Put the game on sale: premium_percent_off and/or microtransactions_percent_off (applies to every in-game item), each more than 20% (21-90). days 1-14. start=now, or start=scheduled with starts_at up to 60 days ahead. It EMAILS THE GAME'S PLAYERS ONCE when the sale starts (email_enabled, default true; email_audience players) and BLOCKS ANOTHER DISCOUNT FOR 2 MONTHS from its start. Prices can't go up while it is scheduled or running. The discounted premium price must stay at least $1.00. In-game items need live Stripe checkout. Show the developer exactly what will happen and get a clear yes before calling with confirm=true.",
+    z.object({
+      ...optionalTitleShape,
+      confirm: z.literal(true),
+      premium_percent_off: z.number().int().min(21).max(90).nullable().optional(),
+      microtransactions_percent_off: z.number().int().min(21).max(90).nullable().optional(),
+      start: z.enum(["now", "scheduled"]).optional(),
+      starts_at: z.string().datetime({ offset: true }).nullable().optional(),
+      days: z.number().int().min(1).max(14),
+      email_enabled: z.boolean().optional(),
+      email_audience: z.enum(["players", "players_and_wishlisters"]).optional()
+    }),
+    false,
+    async (client, input) => {
+      const titleId = client.resolveTitleId(input.title_id);
+      const { title_id: _title, ...body } = input;
+      const data = await client.scheduleGameDiscount(titleId, omitUndefined(body));
+      return toolSuccess({
+        title: "Game discount saved",
+        summary: data.state === "active" ? "The sale is live. Players are emailed within a few minutes." : "The sale is scheduled. Players are emailed when it starts.",
+        data
+      });
+    }
+  ),
+
+  defineTool(
+    "glitch_end_game_discount",
+    "End or Cancel a Game Discount",
+    "End a running sale now (prices go back right away, unsent emails stop, it still counts toward the 2-month limit) or cancel a scheduled one (nothing is sent and it doesn't count). Get the developer's yes first, then call with confirm=true.",
+    z.object({ ...optionalTitleShape, discount_id: z.string().uuid(), confirm: z.literal(true) }),
+    false,
+    async (client, input) => {
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.endGameDiscount(titleId, input.discount_id);
+      return toolSuccess({ title: data.state === "ended" ? "Sale ended" : "Sale cancelled", data });
     }
   ),
 
