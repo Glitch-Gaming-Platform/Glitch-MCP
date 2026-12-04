@@ -41,6 +41,8 @@ describe("premium-only monetization through the actual MCP protocol", () => {
     expect(update?.annotations?.readOnlyHint).toBe(false);
     expect(update?.inputSchema.properties?.expected_version).toBeDefined();
     expect(update?.inputSchema.properties?.premium_purchase_required_for_full_game).toBeDefined();
+    expect(update?.inputSchema.properties?.trial_enabled).toBeDefined();
+    expect(update?.inputSchema.properties?.trial_minutes).toBeDefined();
     expect(update?.inputSchema.required).toContain("confirm");
     expect(update?.inputSchema.required).toContain("expected_version");
     expect(mock.requests).toHaveLength(0);
@@ -88,6 +90,31 @@ describe("premium-only monetization through the actual MCP protocol", () => {
       expectAuthorization(request.init, "caller-token");
     }
     expect(mock.requests[1]?.init?.method).toBe("PUT");
+  });
+
+  it("lets the developer change the trial length or turn the trial off", async () => {
+    const version = "d".repeat(64);
+    const mock = createFetchMock(() => jsonResponse({ data: { title_id: "title-1", version, trial_enabled: false, trial_minutes: 30 } }));
+    await connect(mock.fetch);
+    const update = await client.callTool({
+      name: "glitch_update_game_monetization",
+      arguments: { expected_version: version, confirm: true, trial_enabled: false, trial_minutes: 30 },
+    });
+    expect(update.isError).toBeUndefined();
+    expect(mock.requests[0]?.body).toEqual({ expected_version: version, confirm: true, trial_enabled: false, trial_minutes: 30 });
+  });
+
+  it("rejects trial lengths outside 1 to 240 minutes before calling the API", async () => {
+    const mock = createFetchMock(() => jsonResponse({ data: {} }));
+    await connect(mock.fetch);
+    for (const trialMinutes of [0, 241, 1.5]) {
+      const result = await client.callTool({
+        name: "glitch_update_game_monetization",
+        arguments: { expected_version: "a".repeat(64), confirm: true, trial_minutes: trialMinutes },
+      });
+      expect(result.isError).toBe(true);
+    }
+    expect(mock.requests).toHaveLength(0);
   });
 
   it("never sends a mutation when the caller omits confirmation or an expected version", async () => {
