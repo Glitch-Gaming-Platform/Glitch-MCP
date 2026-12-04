@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.8.0 — December 4, 2026
+
+- Game discounts: `glitch_get_game_discounts`, `glitch_schedule_game_discount`
+  and `glitch_end_game_discount` put the premium price and/or every in-game item
+  on sale (21-90% off, 1-14 days, now or up to 60 days ahead, one sale per game
+  every 2 months). Starting a sale emails the game's players once. Writes need
+  `confirm=true` after the developer approves.
+- `glitch_get_game_monetization` returns the running sale as `discount`.
+- Free trial settings: `glitch_get_game_monetization` returns `trial_enabled`
+  and `trial_minutes`; `glitch_update_game_monetization` can set the trial
+  length (1-240 minutes, default 15) or turn the trial off.
+
 ## 0.7.0 — December 2, 2026
 
 - Business account management: `glitch_list_business_accounts`,
