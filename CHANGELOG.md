@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.10.0 — December 7, 2026
+
+- Playtesting: `glitch_get_playtest_settings`, `glitch_update_playtest_settings`,
+  `glitch_find_playtesters`, `glitch_invite_playtester`,
+  `glitch_review_playtest_request`, `glitch_list_playtests`, `glitch_get_playtest`,
+  `glitch_update_playtest_questions`, `glitch_get_playtest_results`,
+  `glitch_list_playtest_messages` and `glitch_send_playtest_message` run a game's
+  playtests end to end. Inviting a tester or approving a request needs
+  `confirm=true`.
+- Custom playtest questions: `glitch_create_playtest_question`,
+  `glitch_update_playtest_question` and `glitch_delete_playtest_question` write
+  the developer's own questions (text, long_text, rating, choice, multi_choice).
+  `glitch_invite_playtester` and `glitch_update_playtest_questions` take
+  `custom_question_ids`; results include the answers.
+- Anonymous feedback forms: `glitch_list_feedback_forms`, `glitch_get_feedback_form`,
+  `glitch_create_feedback_form`, `glitch_update_feedback_form` (including a new
+  public link), `glitch_delete_feedback_form`, `glitch_get_feedback_responses`
+  (answers, rating and choice summaries, screenshot and video attachments) and
+  `glitch_delete_feedback_response`.
+- Runtime tokens: `glitch_create_runtime_token`, `glitch_list_runtime_tokens` and
+  `glitch_revoke_runtime_token` manage install, deploy and hosting tokens.
+- Integration guides: `glitch_get_integration_guide`, the
+  `glitch://integration/...` resources and the `glitch_integrate_game` prompt build
+  Glitch into a game without leaving the MCP.
+- `glitch_create_install` fixes.
+
 ## 0.9.0 — December 4, 2026
 
 - Game page tools: `glitch_get_game_page`, `glitch_update_game_page`,
