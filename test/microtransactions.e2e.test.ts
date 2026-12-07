@@ -149,7 +149,7 @@ describe("microtransactions over the actual MCP protocol", () => {
         "cannot write platform Tax settings", "filing", "liability", "Xsolla"]) {
         expect(text.includes(fragment), fragment).toBe(true);
       }
-      for (const fragment of ["migration", "backend rollout", "new marked Stripe orders", "save/remove", "off-session/autopay",
+      for (const fragment of ["migration", "backend rollout", "new marked Stripe orders", "card by default", "pay in one tap", "remove a saved card", "off-session/autopay",
         "processing account", "No", "customer IDs", "3DS", "does not block otherwise-eligible customer payment collection", "held", "historical recipients"]) {
         expect(text.includes(fragment), fragment).toBe(true);
       }

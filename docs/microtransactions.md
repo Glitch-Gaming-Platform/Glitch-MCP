@@ -357,8 +357,10 @@ downgrades based on untrusted headers.
 ### Saved cards: optional hosted convenience, gated on rollout
 
 After the `commerce_customer_bindings` migration and matching backend rollout,
-new marked Stripe orders can offer native optional save/remove controls in
-Glitch-hosted payment. See the [provider's embedded-checkout reference](https://docs.stripe.com/payments/checkout/save-during-payment?payment-ui=embedded-page).
+new marked Stripe orders save the signed-in player's card by default and show
+it again on their next purchase, so returning buyers pay in one tap with email,
+name and address prefilled. Players can remove a saved card in Glitch-hosted
+payment. See the [provider's embedded-checkout reference](https://docs.stripe.com/payments/checkout/save-during-payment?payment-ui=embedded-page).
 Do not promise this for older deployments or legacy orders; it is not a purchase
 activation prerequisite and adds no game SDK route or MCP payment-method tool.
 
@@ -369,8 +371,9 @@ The binding and Checkout payload are frozen before submission. Existing orders
 keep their original payload/binding; a deleted customer may be replaced for a new
 purchase only, not silently for an old retry.
 
-The player explicitly opts in inside the hosted form. Saving is not permission
-for off-session/autopay: later purchases need user confirmation and may require
+Cards are saved for on-session use only: every purchase still needs the player
+to press Pay, which also accepts the purchase terms shown beside it. Saving is
+not permission for off-session/autopay: later purchases need user confirmation and may require
 3DS. Cards cannot cross providers or sandbox/live environments; Xsolla support is
 not implied. Raw card data, customer IDs and payment-method details must not enter
 game/admin/MCP APIs. A unit/backend test does not prove real browser save/reuse or
