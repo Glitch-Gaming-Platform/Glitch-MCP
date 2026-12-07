@@ -11,6 +11,7 @@ import {
 import { GLITCH_MCP_VERSION } from "./version.js";
 import { COMMERCE_REST_STARTER_SOURCE } from "./commerceRestStarter.js";
 import { readFile } from "node:fs/promises";
+import { GUIDE_TITLE_PLACEHOLDER, analyticsGuideSections, integrationGuideResourceUri, isIntegrationGuideKey, listIntegrationGuides, renderIntegrationGuide } from "./integrationGuides.js";
 
 export function registerGlitchResources(server: McpServer, client: GlitchClient): void {
   server.registerResource("glitch-commerce-rest-starter", "glitch://microtransactions/rest-starter", {
@@ -25,6 +26,27 @@ export function registerGlitchResources(server: McpServer, client: GlitchClient)
     title: "Glitch Microtransaction Setup", mimeType: "text/markdown",
     description: "REST-first commerce setup with copyable native fetch/HTTP and complete in-game verified callback starter; no npm/SDK prerequisite. Sandbox proof is optional QA, not a live-activation prerequisite. Covers commerce-only media, catalog/providers, refunds/delivery, 12% economics, title abilities and guest/restore/3DS checks. Authorized writes need no separate approval workflow; SDK is optional."
   }, async uri => ({ contents: [{ uri: uri.href, mimeType: "text/markdown", text: MICROTRANSACTION_SETUP_GUIDE }] }));
+
+  server.registerResource("glitch-integration-guides", "glitch://integration/guides", {
+    title: "Glitch Integration Guides", mimeType: "application/json",
+    description: "Index of the guides for building Glitch into a game or website (technical connection, deploy, hosting, cloud saves, leaderboards, achievements, multiplayer, analytics, microtransactions, distribution). Same content as the dashboard pages."
+  }, async uri => ({ contents: [{ uri: uri.href, mimeType: "application/json", text: JSON.stringify({ guides: listIntegrationGuides(), analytics_sections: analyticsGuideSections(), title_resource_template: "glitch://titles/{title_id}/integration/{guide}" }, null, 2) }] }));
+  for (const guide of listIntegrationGuides()) {
+    server.registerResource(`glitch-integration-${guide.key}`, integrationGuideResourceUri(guide.key), {
+      title: `Glitch integration: ${guide.name}`, mimeType: "text/markdown",
+      description: `${guide.description} Paths show {title_id}; use glitch://titles/{title_id}/integration/${guide.key} or glitch_get_integration_guide for one game.`
+    }, async uri => ({ contents: [{ uri: uri.href, mimeType: "text/markdown", text: renderIntegrationGuide(guide.key, GUIDE_TITLE_PLACEHOLDER) }] }));
+  }
+  server.registerResource("glitch-title-integration-guide", new ResourceTemplate("glitch://titles/{title_id}/integration/{guide}", { list: undefined }), {
+    title: "Title Integration Guide", mimeType: "text/markdown",
+    description: "One integration guide rendered with this game's title_id."
+  }, async (uri, variables) => {
+    const titleId = variables.title_id;
+    const guide = variables.guide;
+    if (typeof titleId !== "string" || !/^[A-Za-z0-9_:-]{1,160}$/.test(titleId)) throw new Error("A valid title identifier is required.");
+    if (typeof guide !== "string" || !isIntegrationGuideKey(guide)) throw new Error("Unknown integration guide.");
+    return { contents: [{ uri: uri.href, mimeType: "text/markdown", text: renderIntegrationGuide(guide, titleId) }] };
+  });
 
   server.registerResource("glitch-title-microtransaction-capabilities", new ResourceTemplate("glitch://titles/{title_id}/microtransactions/capabilities", { list: undefined }), {
     title: "Title Microtransaction Schemas", mimeType: "application/json",

@@ -1388,3 +1388,146 @@ nothing is saved.
 - Never use a title-scoped developer/MCP credential to distribute player data
   to unrelated users. Production games should validate using the dedicated
   title install token at startup and handle 403/404 as no access.
+
+## Runtime title tokens and installs
+
+Runtime tokens are the credentials a game build, CI pipeline or the Glitch CLI
+uses. They are separate from the MCP token the AI client uses, and an MCP token
+must never ship in a game.
+
+- `glitch_list_runtime_tokens` (read-only, `titles:read`): install, deploy and
+  hosting tokens with name, purpose, prefix, abilities, expiry and last use.
+  Secrets are never listed. Filter with `purpose`; add `include_revoked=true`
+  to see revoked tokens.
+- `glitch_create_runtime_token` (`titles:write`, `confirm=true`): returns
+  `full_token` once, plus `set_env`.
+  - `purpose=install`: ships inside the game as `Authorization: Bearer <token>`
+    for installs, validation, heartbeats, cloud save, progression and telemetry.
+    Engine plugins call it the Title Token; env name `GLITCH_TITLE_TOKEN`.
+  - `purpose=deploy`: for Glitch-Cli-Deploy and CI (`GLITCH_TITLE_ID` +
+    `GLITCH_TITLE_TOKEN`). Defaults to `deployments:*`.
+  - `purpose=hosting`: for `glitch host` (`GLITCH_HOSTING_TOKEN`). Defaults to
+    `hosting:read`, `hosting:deploy`, `hosting:promote`.
+  - The MCP credential must itself hold every deploy or hosting ability it
+    grants (`deployments:*` needs read, create and activate). Otherwise the call
+    returns 403 `missing_ability`.
+  - Write the secret straight into the developer's local env file or secret
+    store. Do not echo it back in chat. If it is lost, revoke it and create a
+    new one.
+- `glitch_revoke_runtime_token` (`titles:write`, `confirm=true`): revokes right
+  away. Shipped builds or CI still using the token stop authenticating.
+
+`glitch_create_install` creates or resumes an install
+(`POST /titles/{title_id}/installs`).
+- `user_install_id` is required. It is the game's own stable id for this
+  device or player: generate it once and persist it. Sending the same value
+  again resumes the install.
+- When the Glitch Store launches a game, it adds `?install_id=...` to the URL.
+  Reuse that value as `user_install_id`.
+- While the game runs, repeat the same request about every 30 seconds with a
+  stable `session_id`. This is the heartbeat; retention, playtime and payouts
+  depend on it.
+- Optional fields: `platform`, `device_type`, `operating_system`,
+  `game_version` (`version` is a deprecated alias), `game_build_id`,
+  `build_type` (`production|demo|playtest`), `device_id`, `user_name`,
+  `referral_source`, `fingerprint_components`.
+- The returned `data.id` is the install id that cloud save, progression,
+  `glitch_validate_install` and telemetry use.
+
+## Playtesting
+
+Glitch playtesters are players who signed up to test games. Each playtest is one
+tester on one game. Inviting, approving requests, results and messages need the
+basic Glitch subscription or paid Glitch distribution (`access.has_access` in
+the settings); without it those calls return HTTP 402
+`playtesting_access_required`. Tester emails are never returned.
+
+- `glitch_get_playtest_settings` (read): `enable_playtesting`,
+  `test_instructions`, the 21 questions with ids and `default_enabled`,
+  `default_question_ids`, and `access`.
+- `glitch_update_playtest_settings` (confirm): `enable_playtesting` lists the
+  game for testers; `test_instructions` is what every tester reads;
+  `default_question_ids` (1-21) are asked on new invites and tester requests.
+  A game that has picked none asks all 21. Only the fields sent change.
+- `glitch_list_playtests` (read): filter by `status`
+  (`pending|in_progress|completed|cancelled`) and `requested_by_user`; returns
+  counts, `awaiting_your_review`, and a `stage` sentence per playtest.
+- `glitch_get_playtest` (read): one playtest with the tester profile and
+  answers.
+- `glitch_find_playtesters` (read): search testers by username or display name,
+  biggest audience first, with `existing_playtest` when already invited.
+- `glitch_invite_playtester` (confirm): `user_id`, optional
+  `developer_testing_requirements`, `user_access_key` and `question_ids`
+  (defaults to the game's). Emails the tester.
+- `glitch_review_playtest_request` (confirm): `decision` `approve|decline` for
+  a pending tester request. Emails the tester.
+- `glitch_update_playtest_questions` (confirm): replace one playtest's
+  `question_ids`, note or access key. Answers to questions turned off are not
+  saved.
+- `glitch_get_playtest_results` (read): totals, completion rate, testers, and
+  every answer grouped by question.
+- `glitch_list_playtest_messages` (read) and `glitch_send_playtest_message`
+  (confirm): the developer's Glitch message thread with a playtest's tester.
+  Reading never creates a thread.
+- `glitch_create_playtest_question`, `glitch_update_playtest_question`,
+  `glitch_delete_playtest_question` (confirm): the developer's own questions,
+  asked next to the 21 built-in ones. Types `text`, `long_text`, `rating`
+  (1-5), `choice` and `multi_choice` (2-20 options). `default_enabled` asks it
+  on new invites and tester requests; `glitch_invite_playtester` and
+  `glitch_update_playtest_questions` take `custom_question_ids`. Answered
+  questions are archived instead of deleted, and their type and options lock.
+  `glitch_get_playtest_settings` lists them as `custom_questions`; results and
+  `glitch_get_playtest` include their answers.
+
+### Anonymous feedback forms
+
+A feedback form is a public link (`public_url`) players open without an
+account. They answer the questions and, when `allow_attachments` is on, upload
+screenshots (JPG/PNG/GIF/WebP, 20 MB) and videos (MP4/WebM/MOV, 200 MB) up to
+`max_attachments` (1-10). Uploads are stored as Glitch media. Responses keep no
+user id, email or IP address. Creating, editing and reading responses need
+playtesting access.
+
+- `glitch_list_feedback_forms`, `glitch_get_feedback_form` (read).
+- `glitch_create_feedback_form` (confirm): `name`, `questions` (1-30, same
+  types as custom questions), optional `description`, `thank_you_message`,
+  `allow_attachments`, `max_attachments`, `is_open`, `closes_at`.
+- `glitch_update_feedback_form` (confirm): partial; `questions` replaces the
+  list (keep `id` to keep a question and its answers); `rotate_link` issues a
+  new link.
+- `glitch_delete_feedback_form` (confirm).
+- `glitch_get_feedback_responses` (read): per-question summary (rating average
+  and distribution, choice counts), answers, and attachment `url`/`poster`.
+- `glitch_delete_feedback_response` (confirm): removes a response and its files.
+
+## Integration guides
+
+`glitch_get_integration_guide` (read-only) returns the guide for building one
+Glitch feature into a game or website. It is the same Markdown the dashboard's
+"copy for your AI" panels show, bundled into this package, with a short preface
+that points dashboard steps at MCP tools.
+
+- Guides: `technical`, `deploy`, `hosting`, `cloud-save`, `leaderboards`,
+  `achievements`, `multiplayer`, `analytics`, `microtransactions`,
+  `distribution`.
+- Omit `guide` to list them.
+- `analytics` is about 100 KB. Pass `section` (`website`, `installation`,
+  `retention`, `events`, `fingerprinting`, `purchases`, `xsolla`, `skan`,
+  `sdk`) to read one part.
+- With a `title_id` (or a selected title), paths use that game's id, and the
+  analytics guide includes its public web tracking token and embed code.
+
+Resources:
+- `glitch://integration/guides`: the index.
+- `glitch://integration/{guide}`: each guide, with `{title_id}` placeholders.
+- `glitch://titles/{title_id}/integration/{guide}`: one guide for one game.
+
+The `glitch_integrate_game` prompt walks a full engine integration from these
+guides.
+
+Maintainers: the guides come from
+`Glitch-React-Frontend/src/templates/marketing/component/section/titles/integration_guides.js`.
+After changing them, run `npm run sync:integration-guides`. It regenerates
+`src/generated/integrationGuides.ts` and the hosted connector's copies in
+`backend/resources/mcp/integration-guides`. `test/integrationGuides.test.ts`
+fails when either copy is stale.

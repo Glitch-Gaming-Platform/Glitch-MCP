@@ -8,6 +8,7 @@ import * as z from "zod/v4";
 import { GlitchMcpError, confirmationRequiredError } from "./errors.js";
 import { GlitchClient, JsonObject } from "./glitchClient.js";
 import { buildGameDesignBlueprint } from "./gameDesignBlueprint.js";
+import { ANALYTICS_SECTION_KEYS, GUIDE_TITLE_PLACEHOLDER, INTEGRATION_GUIDE_KEYS, analyticsGuideSections, listIntegrationGuides, renderIntegrationGuide } from "./integrationGuides.js";
 import {
   GAME_DEVELOPMENT_PROMPT_CATEGORIES,
   filterGameDevelopmentPrompts,
@@ -169,6 +170,16 @@ const titleIdSchema = idSchema.describe("Glitch game title id. Omit only after c
 const runIdSchema = idSchema.describe("Glitch agent run id.");
 const actionIdSchema = idSchema.describe("Glitch agent action id.");
 const guidanceIdSchema = idSchema.describe("Glitch guidance request id.");
+
+const FEEDBACK_QUESTION_TYPES = ["text", "long_text", "rating", "choice", "multi_choice"] as const;
+
+const feedbackQuestionShape = z.object({
+  prompt: z.string().trim().min(1).max(1000),
+  help_text: z.string().max(1000).optional(),
+  type: z.enum(FEEDBACK_QUESTION_TYPES).default("long_text"),
+  options: z.array(z.string().trim().min(1).max(200)).max(20).optional().describe("Required for choice and multi_choice: 2-20 options."),
+  required: z.boolean().optional()
+});
 
 const optionalTitleShape = {
   title_id: titleIdSchema.optional()
@@ -2957,16 +2968,505 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
     }
   ),
 
+  // --- Integration guides ---
+  defineTool(
+    "glitch_get_integration_guide",
+    "Get Integration Guide",
+    `Get the authoritative guide for building a Glitch feature into the developer's game or website: exact REST routes, auth, request/response JSON, errors, engine examples and "do not" rules, the same guide the Glitch dashboard shows. Read it before writing integration code instead of sending the developer to glitch.fun docs. Guides: ${INTEGRATION_GUIDE_KEYS.join(", ")}. Omit guide to list them. analytics is large (about 100 KB); pass section (${ANALYTICS_SECTION_KEYS.filter(key => key !== "everything").join(", ")}) to read one part. With a title_id, paths and examples use that game's id and the analytics guide includes its public web tracking token.`,
+    z.object({
+      ...optionalTitleShape,
+      guide: z.enum(INTEGRATION_GUIDE_KEYS).optional(),
+      section: z.enum(ANALYTICS_SECTION_KEYS).optional().describe("analytics only.")
+    }),
+    true,
+    async (client, input) => {
+      if (!input.guide) {
+        return toolSuccess({
+          title: "Integration guides",
+          summary: "Call again with guide set to one of these keys.",
+          data: { guides: listIntegrationGuides() as unknown as JsonObject[], analytics_sections: analyticsGuideSections() as unknown as JsonObject[] } as JsonObject
+        });
+      }
+      if (input.section && input.guide !== "analytics") {
+        throw new Error("section only applies to guide=analytics.");
+      }
+      let titleId = GUIDE_TITLE_PLACEHOLDER;
+      try {
+        titleId = client.resolveTitleId(input.title_id);
+      } catch {
+        // No selected game: render with the {title_id} placeholder.
+      }
+      let webTrackingToken: string | undefined;
+      if (input.guide === "analytics" && titleId !== GUIDE_TITLE_PLACEHOLDER) {
+        try {
+          const tracking = await client.webTrackingToken(titleId);
+          webTrackingToken = typeof tracking.token === "string" ? tracking.token : undefined;
+        } catch {
+          // The guide still works with its WEB_TRACKING_TOKEN placeholder.
+        }
+      }
+      const markdown = renderIntegrationGuide(input.guide, titleId, { section: input.section, webTrackingToken });
+      return { content: [{ type: "text", text: markdown }] };
+    }
+  ),
+
+  // --- Runtime title tokens ---
+  defineTool(
+    "glitch_list_runtime_tokens",
+    "List Runtime Title Tokens",
+    "List the title's runtime tokens: install tokens that ship inside the game, deploy tokens for CI/the Glitch CLI, and hosting tokens. Shows name, purpose, prefix, abilities, expiry and last use; never the secret. MCP tokens are not included.",
+    z.object({ ...optionalTitleShape, purpose: z.enum(["install", "deploy", "hosting"]).optional(), include_revoked: z.boolean().optional() }),
+    true,
+    async (client, input) => {
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.listRuntimeTokens(titleId, omitUndefined({ purpose: input.purpose, include_revoked: input.include_revoked }));
+      return toolSuccess({ title: "Runtime tokens", summary: "Runtime title tokens (secrets are never listed).", data, links: [{ name: "Open technical setup", url: client.dashboardUrl("title", { titleId }) }] });
+    }
+  ),
+
+  defineTool(
+    "glitch_create_runtime_token",
+    "Create Runtime Title Token",
+    "Create a runtime title token and return its secret ONCE. purpose=install: the token a game build uses (Authorization: Bearer) for installs, validation, heartbeats, cloud save, progression and telemetry; set it as the engine plugin's Title Token or GLITCH_TITLE_TOKEN. purpose=deploy: for Glitch-Cli-Deploy / CI uploads (GLITCH_TITLE_ID + GLITCH_TITLE_TOKEN), default ability deployments:*. purpose=hosting: for `glitch host` (GLITCH_HOSTING_TOKEN), default hosting:read/deploy/promote. Your MCP credential must hold any deploy/hosting ability it grants. Write the secret straight into the developer's local env file or secret store, do not echo it back in chat, and never put deploy, hosting or MCP tokens inside a game build.",
+    z.object({
+      ...optionalTitleShape,
+      purpose: z.enum(["install", "deploy", "hosting"]),
+      name: z.string().trim().min(1).max(255).optional(),
+      abilities: z.array(z.enum(["deployments:*", "deployments:create", "deployments:read", "deployments:activate", "hosting:*", "hosting:read", "hosting:deploy", "hosting:promote"])).max(10).optional().describe("Optional narrower abilities for deploy/hosting tokens. Install tokens take none."),
+      expires_at: z.string().datetime({ offset: true }).optional().describe("Optional ISO 8601 expiry."),
+      confirm: z.boolean().default(false).describe("Must be true. Creates a credential with access to this title.")
+    }),
+    false,
+    async (client, input) => {
+      requireConfirmation(input.confirm, `Creating a ${input.purpose} token`);
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.createRuntimeToken(titleId, omitUndefined({ purpose: input.purpose, name: input.name, abilities: input.abilities, expires_at: input.expires_at }));
+      return toolSuccess({ title: `${input.purpose} token created`, summary: "Shown once: store full_token in the developer's env or secret store now (see set_env). It cannot be read again; revoke and recreate if lost.", data });
+    }
+  ),
+
+  defineTool(
+    "glitch_revoke_runtime_token",
+    "Revoke Runtime Title Token",
+    "Revoke an install, deploy or hosting token immediately. Anything still using it (shipped game builds, CI, the CLI) stops authenticating. Get token_id from glitch_list_runtime_tokens.",
+    z.object({ ...optionalTitleShape, token_id: z.string().uuid(), confirm: z.boolean().default(false).describe("Must be true. Revocation cannot be undone.") }),
+    false,
+    async (client, input) => {
+      requireConfirmation(input.confirm, "Revoking a runtime title token");
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.revokeRuntimeToken(titleId, input.token_id);
+      return toolSuccess({ title: "Token revoked", summary: "The token no longer authenticates.", data });
+    }
+  ),
+
+  // --- Playtesting ---
+  defineTool(
+    "glitch_get_playtest_settings",
+    "Get Playtest Settings",
+    "Read the game's playtesting setup: whether it is listed for testers (enable_playtesting), the instructions every tester reads (test_instructions), the 21 feedback questions Glitch offers with their ids and which ones new playtests ask by default, and whether the game has playtesting access. Inviting testers, approving requests, results and tester messages need the basic Glitch subscription or paid Glitch distribution (access.has_access).",
+    z.object({ ...optionalTitleShape }),
+    true,
+    async (client, input) => {
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.getPlaytestSettings(titleId);
+      return toolSuccess({ title: "Playtest settings", summary: "Playtesting listing, tester instructions, default questions and access.", data, links: [{ name: "Open playtesting", url: client.dashboardUrl("playtesting", { titleId }) }] });
+    }
+  ),
+
+  defineTool(
+    "glitch_update_playtest_settings",
+    "Update Playtest Settings",
+    "Turn playtesting on or off (on lists the game where Glitch testers can find it and ask to test it), set the instructions every tester reads before playing (how to get the build or key, what to focus on, how long to play), and pick the default feedback questions by id (1-21, from glitch_get_playtest_settings). New invites and tester requests ask the default questions; aim for 5-7. A game that has picked none asks all 21. Only the fields you send change.",
+    z.object({
+      ...optionalTitleShape,
+      enable_playtesting: z.boolean().optional(),
+      test_instructions: z.string().max(20000).nullable().optional().describe("Instructions for testers. HTML or plain text."),
+      default_question_ids: z.array(z.number().int().min(1).max(21)).max(21).optional().describe("Question ids new playtests ask. Replaces the current defaults."),
+      confirm: z.boolean().default(false).describe("Must be true. Changes what testers see.")
+    }),
+    false,
+    async (client, input) => {
+      requireConfirmation(input.confirm, "Updating playtest settings");
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.updatePlaytestSettings(titleId, omitUndefined({ enable_playtesting: input.enable_playtesting, test_instructions: input.test_instructions, default_question_ids: input.default_question_ids }));
+      return toolSuccess({ title: "Playtest settings updated", summary: "Saved. New invites and tester requests use these settings.", data });
+    }
+  ),
+
+  defineTool(
+    "glitch_list_playtests",
+    "List Playtests",
+    "List the game's playtests, one per tester, newest first, with counts by status and how many tester requests await your review. status: pending (an invite waiting for the tester, or a tester request waiting for you; see stage), in_progress (the tester is playing), completed (feedback submitted), cancelled. Tester emails are never shown.",
+    z.object({
+      ...optionalTitleShape,
+      status: z.enum(["pending", "in_progress", "completed", "cancelled"]).optional(),
+      requested_by_user: z.boolean().optional().describe("true: only requests testers sent. false: only your invites."),
+      limit: z.number().int().min(1).max(200).optional()
+    }),
+    true,
+    async (client, input) => {
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.listPlaytests(titleId, omitUndefined({ status: input.status, requested_by_user: input.requested_by_user, limit: input.limit }));
+      return toolSuccess({ title: "Playtests", summary: "The game's playtests and what each is waiting on.", data, links: [{ name: "Open playtesting", url: client.dashboardUrl("playtesting", { titleId }) }] });
+    }
+  ),
+
+  defineTool(
+    "glitch_get_playtest",
+    "Get Playtest",
+    "Get one playtest: its stage, the tester's public profile and audience, the questions it asks, the developer's notes and access key, and the tester's answers (text, or an audio/video URL) once submitted.",
+    z.object({ ...optionalTitleShape, playtest_id: z.string().uuid() }),
+    true,
+    async (client, input) => {
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.getPlaytest(titleId, input.playtest_id);
+      return toolSuccess({ title: "Playtest", summary: "Playtest details and answers.", data });
+    }
+  ),
+
+  defineTool(
+    "glitch_find_playtesters",
+    "Find Playtesters",
+    "Search Glitch's playtesters (people who signed up to test games) by username or display name, biggest audience first. Each result shows the public profile, follower counts by platform, and existing_playtest if they already have a playtest for this game (they cannot be invited twice). Needs playtesting access.",
+    z.object({ ...optionalTitleShape, query: z.string().max(100).optional(), limit: z.number().int().min(1).max(50).optional() }),
+    true,
+    async (client, input) => {
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.findPlaytesters(titleId, omitUndefined({ query: input.query, limit: input.limit }));
+      return toolSuccess({ title: "Playtesters", summary: "Testers you can invite with glitch_invite_playtester.", data });
+    }
+  ),
+
+  defineTool(
+    "glitch_invite_playtester",
+    "Invite Playtester",
+    "Invite a tester (user_id from glitch_find_playtesters) to playtest the game. Glitch emails them the invite; the playtest starts when they accept. developer_testing_requirements is a note for this tester (defaults to none; the game's test_instructions still apply). user_access_key is a build key or password they need. question_ids picks this tester's questions; leave it out to use the game's defaults. Needs playtesting access.",
+    z.object({
+      ...optionalTitleShape,
+      user_id: z.string().uuid(),
+      developer_testing_requirements: z.string().max(20000).optional(),
+      user_access_key: z.string().max(255).optional(),
+      question_ids: z.array(z.number().int().min(1).max(21)).max(21).optional(),
+      custom_question_ids: z.array(z.string().uuid()).max(25).optional().describe("The developer's own questions for this tester (ids from glitch_get_playtest_settings custom_questions). Leave out for the ones asked by default."),
+      confirm: z.boolean().default(false).describe("Must be true. Emails the tester.")
+    }),
+    false,
+    async (client, input) => {
+      requireConfirmation(input.confirm, "Inviting a playtester");
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.invitePlaytester(titleId, omitUndefined({ user_id: input.user_id, developer_testing_requirements: input.developer_testing_requirements, user_access_key: input.user_access_key, question_ids: input.question_ids, custom_question_ids: input.custom_question_ids }));
+      return toolSuccess({ title: "Playtester invited", summary: "Invite emailed. The playtest starts when the tester accepts.", data });
+    }
+  ),
+
+  defineTool(
+    "glitch_review_playtest_request",
+    "Review Playtest Request",
+    "Approve or decline a tester's request to playtest the game (a pending playtest with requested_by_user=true). Approving starts the playtest and emails the tester; declining cancels it and emails them. Approving needs playtesting access.",
+    z.object({
+      ...optionalTitleShape,
+      playtest_id: z.string().uuid(),
+      decision: z.enum(["approve", "decline"]),
+      confirm: z.boolean().default(false).describe("Must be true. Emails the tester.")
+    }),
+    false,
+    async (client, input) => {
+      requireConfirmation(input.confirm, `${input.decision === "approve" ? "Approving" : "Declining"} a playtest request`);
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.reviewPlaytestRequest(titleId, input.playtest_id, input.decision);
+      return toolSuccess({ title: input.decision === "approve" ? "Request approved" : "Request declined", summary: "The tester was emailed.", data });
+    }
+  ),
+
+  defineTool(
+    "glitch_update_playtest_questions",
+    "Update Playtest Questions",
+    "Change one tester's playtest: which questions they answer (question_ids replaces the list; leave it out to keep it), the note for them (developer_testing_requirements) and their access key (user_access_key). Use it before they submit feedback; answers to questions you turn off are not saved.",
+    z.object({
+      ...optionalTitleShape,
+      playtest_id: z.string().uuid(),
+      question_ids: z.array(z.number().int().min(1).max(21)).max(21).optional(),
+      custom_question_ids: z.array(z.string().uuid()).max(25).optional().describe("Replaces this tester's custom questions."),
+      developer_testing_requirements: z.string().max(20000).optional(),
+      user_access_key: z.string().max(255).optional(),
+      confirm: z.boolean().default(false).describe("Must be true. Changes what this tester is asked.")
+    }),
+    false,
+    async (client, input) => {
+      requireConfirmation(input.confirm, "Updating a playtest");
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.updatePlaytestQuestions(titleId, input.playtest_id, omitUndefined({ question_ids: input.question_ids, custom_question_ids: input.custom_question_ids, developer_testing_requirements: input.developer_testing_requirements, user_access_key: input.user_access_key }));
+      return toolSuccess({ title: "Playtest updated", summary: "Saved.", data });
+    }
+  ),
+
+  defineTool(
+    "glitch_get_playtest_results",
+    "Get Playtest Results",
+    "Get all feedback for the game: playtest count, responses received, completion rate, each tester's status, and every answer grouped by question (text, or an audio/video URL). Use it to summarize themes, bugs and what to fix next. Needs playtesting access.",
+    z.object({ ...optionalTitleShape, status: z.enum(["pending", "in_progress", "completed", "cancelled"]).optional().describe("Only playtests with this status.") }),
+    true,
+    async (client, input) => {
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.getPlaytestResults(titleId, omitUndefined({ status: input.status }));
+      return toolSuccess({ title: "Playtest results", summary: "Feedback grouped by question.", data, links: [{ name: "Open playtesting", url: client.dashboardUrl("playtesting", { titleId }) }] });
+    }
+  ),
+
+  defineTool(
+    "glitch_list_playtest_messages",
+    "List Playtest Messages",
+    "Read your Glitch message thread with a playtest's tester, oldest first. from is you or tester. Reading never starts a thread. Needs playtesting access.",
+    z.object({ ...optionalTitleShape, playtest_id: z.string().uuid(), limit: z.number().int().min(1).max(200).optional() }),
+    true,
+    async (client, input) => {
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.listPlaytestMessages(titleId, input.playtest_id, omitUndefined({ limit: input.limit }));
+      return toolSuccess({ title: "Playtest messages", summary: "Your conversation with this tester.", data });
+    }
+  ),
+
+  defineTool(
+    "glitch_send_playtest_message",
+    "Send Playtest Message",
+    "Send a Glitch message, as the developer, to a playtest's tester (for follow-up questions, a new build, thanks). The tester is notified. Show the developer the exact text and get their OK before sending. Needs playtesting access.",
+    z.object({
+      ...optionalTitleShape,
+      playtest_id: z.string().uuid(),
+      message: z.string().trim().min(1).max(5000),
+      client_message_id: z.string().max(100).optional().describe("Optional idempotency key so a retry does not send twice."),
+      confirm: z.boolean().default(false).describe("Must be true. Sends the message as the developer.")
+    }),
+    false,
+    async (client, input) => {
+      requireConfirmation(input.confirm, "Sending a message to a playtester");
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.sendPlaytestMessage(titleId, input.playtest_id, omitUndefined({ message: input.message, client_message_id: input.client_message_id }));
+      return toolSuccess({ title: "Message sent", summary: "Sent to the tester in Glitch messages.", data });
+    }
+  ),
+
+  defineTool(
+    "glitch_create_playtest_question",
+    "Create Custom Playtest Question",
+    "Write a question of the developer's own for the game's playtests, asked next to Glitch's 21 built-in ones. type: text (short), long_text, rating (1-5), choice (pick one) or multi_choice (pick any); choice types need 2-20 options. default_enabled (default true) asks it on new invites and tester requests; invites can also pick it with custom_question_ids. Up to 25 active questions per game.",
+    z.object({
+      ...optionalTitleShape,
+      prompt: z.string().trim().min(1).max(1000),
+      help_text: z.string().max(1000).optional(),
+      type: z.enum(FEEDBACK_QUESTION_TYPES).default("long_text"),
+      options: z.array(z.string().trim().min(1).max(200)).max(20).optional(),
+      required: z.boolean().optional(),
+      default_enabled: z.boolean().optional(),
+      sort_order: z.number().int().min(0).optional(),
+      confirm: z.boolean().default(false).describe("Must be true. Changes what testers are asked.")
+    }),
+    false,
+    async (client, input) => {
+      requireConfirmation(input.confirm, "Creating a playtest question");
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.createPlaytestQuestion(titleId, omitUndefined({ prompt: input.prompt, help_text: input.help_text, type: input.type, options: input.options, required: input.required, default_enabled: input.default_enabled, sort_order: input.sort_order }));
+      return toolSuccess({ title: "Playtest question created", summary: "New playtests will ask it when default_enabled is true.", data });
+    }
+  ),
+
+  defineTool(
+    "glitch_update_playtest_question",
+    "Update Custom Playtest Question",
+    "Change one of the developer's playtest questions (ids from glitch_get_playtest_settings custom_questions). Only the fields you send change. Once testers answered it, its type and existing options are locked; add a new question instead.",
+    z.object({
+      ...optionalTitleShape,
+      question_id: z.string().uuid(),
+      prompt: z.string().trim().min(1).max(1000).optional(),
+      help_text: z.string().max(1000).nullable().optional(),
+      type: z.enum(FEEDBACK_QUESTION_TYPES).optional(),
+      options: z.array(z.string().trim().min(1).max(200)).max(20).optional(),
+      required: z.boolean().optional(),
+      default_enabled: z.boolean().optional(),
+      sort_order: z.number().int().min(0).optional(),
+      confirm: z.boolean().default(false).describe("Must be true. Changes what testers are asked.")
+    }),
+    false,
+    async (client, input) => {
+      requireConfirmation(input.confirm, "Updating a playtest question");
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.updatePlaytestQuestion(titleId, input.question_id, omitUndefined({ prompt: input.prompt, help_text: input.help_text, type: input.type, options: input.options, required: input.required, default_enabled: input.default_enabled, sort_order: input.sort_order }));
+      return toolSuccess({ title: "Playtest question updated", summary: "Saved.", data });
+    }
+  ),
+
+  defineTool(
+    "glitch_delete_playtest_question",
+    "Delete Custom Playtest Question",
+    "Remove one of the developer's playtest questions. A question testers already answered is archived instead (result: archived): new playtests stop asking it and its answers stay in results.",
+    z.object({ ...optionalTitleShape, question_id: z.string().uuid(), confirm: z.boolean().default(false).describe("Must be true.") }),
+    false,
+    async (client, input) => {
+      requireConfirmation(input.confirm, "Deleting a playtest question");
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.deletePlaytestQuestion(titleId, input.question_id);
+      return toolSuccess({ title: "Playtest question removed", summary: "Deleted, or archived if it had answers.", data });
+    }
+  ),
+
+  // --- Anonymous feedback forms ---
+  defineTool(
+    "glitch_list_feedback_forms",
+    "List Feedback Forms",
+    "List the game's anonymous feedback forms: name, open or closed, response count, and the public_url to share with players (Discord, Steam, socials, in the game). Players answer without an account and can upload screenshots and videos.",
+    z.object({ ...optionalTitleShape }),
+    true,
+    async (client, input) => {
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.listFeedbackForms(titleId);
+      return toolSuccess({ title: "Feedback forms", summary: "Anonymous feedback forms and their share links.", data });
+    }
+  ),
+
+  defineTool(
+    "glitch_get_feedback_form",
+    "Get Feedback Form",
+    "Get one anonymous feedback form with its questions (ids, type, options, required), settings and public_url.",
+    z.object({ ...optionalTitleShape, form_id: z.string().uuid() }),
+    true,
+    async (client, input) => {
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.getFeedbackForm(titleId, input.form_id);
+      return toolSuccess({ title: "Feedback form", summary: "Form, questions and share link.", data });
+    }
+  ),
+
+  defineTool(
+    "glitch_create_feedback_form",
+    "Create Feedback Form",
+    "Create an anonymous feedback form for the game and get its public_url to send to players. Players need no account and nothing identifying is stored. questions: 1-30, each with prompt, type (text, long_text, rating 1-5, choice, multi_choice; choice types need 2-20 options), optional help_text and required. allow_attachments (default true) lets players upload screenshots (JPG/PNG/GIF/WebP up to 20 MB) and videos (MP4/WebM/MOV up to 200 MB), up to max_attachments (1-10, default 5) per response. Needs playtesting access.",
+    z.object({
+      ...optionalTitleShape,
+      name: z.string().trim().min(1).max(200),
+      description: z.string().max(10000).optional().describe("Shown to players above the questions."),
+      thank_you_message: z.string().max(2000).optional(),
+      questions: z.array(feedbackQuestionShape).min(1).max(30),
+      allow_attachments: z.boolean().optional(),
+      max_attachments: z.number().int().min(1).max(10).optional(),
+      is_open: z.boolean().optional(),
+      closes_at: z.string().datetime({ offset: true }).optional(),
+      confirm: z.boolean().default(false).describe("Must be true. Creates a public link.")
+    }),
+    false,
+    async (client, input) => {
+      requireConfirmation(input.confirm, "Creating a feedback form");
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.createFeedbackForm(titleId, omitUndefined({ name: input.name, description: input.description, thank_you_message: input.thank_you_message, questions: input.questions, allow_attachments: input.allow_attachments, max_attachments: input.max_attachments, is_open: input.is_open, closes_at: input.closes_at }));
+      return toolSuccess({ title: "Feedback form created", summary: "Share public_url with players.", data });
+    }
+  ),
+
+  defineTool(
+    "glitch_update_feedback_form",
+    "Update Feedback Form",
+    "Change a feedback form. Only the fields you send change. questions replaces the whole list: keep a question's id to keep it and its answers; questions left out are deleted, or archived if answered; an answered question's type and existing options are locked. is_open=false stops new responses; rotate_link=true makes a new public_url and the old link stops working. Needs playtesting access.",
+    z.object({
+      ...optionalTitleShape,
+      form_id: z.string().uuid(),
+      name: z.string().trim().min(1).max(200).optional(),
+      description: z.string().max(10000).nullable().optional(),
+      thank_you_message: z.string().max(2000).nullable().optional(),
+      questions: z.array(feedbackQuestionShape.extend({ id: z.string().uuid().optional() })).min(1).max(30).optional(),
+      allow_attachments: z.boolean().optional(),
+      max_attachments: z.number().int().min(1).max(10).optional(),
+      is_open: z.boolean().optional(),
+      closes_at: z.string().datetime({ offset: true }).nullable().optional(),
+      rotate_link: z.boolean().optional(),
+      confirm: z.boolean().default(false).describe("Must be true. Changes what players see.")
+    }),
+    false,
+    async (client, input) => {
+      requireConfirmation(input.confirm, "Updating a feedback form");
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.updateFeedbackForm(titleId, input.form_id, omitUndefined({ name: input.name, description: input.description, thank_you_message: input.thank_you_message, questions: input.questions, allow_attachments: input.allow_attachments, max_attachments: input.max_attachments, is_open: input.is_open, closes_at: input.closes_at, rotate_link: input.rotate_link }));
+      return toolSuccess({ title: "Feedback form updated", summary: "Saved.", data });
+    }
+  ),
+
+  defineTool(
+    "glitch_delete_feedback_form",
+    "Delete Feedback Form",
+    "Delete a feedback form. Its link stops working and it leaves the list.",
+    z.object({ ...optionalTitleShape, form_id: z.string().uuid(), confirm: z.boolean().default(false).describe("Must be true.") }),
+    false,
+    async (client, input) => {
+      requireConfirmation(input.confirm, "Deleting a feedback form");
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.deleteFeedbackForm(titleId, input.form_id);
+      return toolSuccess({ title: "Feedback form deleted", summary: "The link no longer works.", data });
+    }
+  ),
+
+  defineTool(
+    "glitch_get_feedback_responses",
+    "Get Feedback Responses",
+    "Read a feedback form's anonymous responses, newest first: a summary per question (rating average and distribution, choice counts), each response's answers and optional platform and game version, and links to uploaded screenshots and videos (url, poster, length). Use it to find themes and bugs. Needs playtesting access.",
+    z.object({ ...optionalTitleShape, form_id: z.string().uuid(), limit: z.number().int().min(1).max(200).optional(), page: z.number().int().min(1).optional() }),
+    true,
+    async (client, input) => {
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.getFeedbackResponses(titleId, input.form_id, omitUndefined({ limit: input.limit, page: input.page }));
+      return toolSuccess({ title: "Feedback responses", summary: "Anonymous responses with screenshots and videos.", data });
+    }
+  ),
+
+  defineTool(
+    "glitch_delete_feedback_response",
+    "Delete Feedback Response",
+    "Delete one feedback response and its uploaded files, for spam or abuse.",
+    z.object({ ...optionalTitleShape, form_id: z.string().uuid(), response_id: z.string().uuid(), confirm: z.boolean().default(false).describe("Must be true. Cannot be undone.") }),
+    false,
+    async (client, input) => {
+      requireConfirmation(input.confirm, "Deleting a feedback response");
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.deleteFeedbackResponse(titleId, input.form_id, input.response_id);
+      return toolSuccess({ title: "Response deleted", summary: "The response and its files were removed.", data });
+    }
+  ),
+
   // --- Installs ---
   defineTool(
     "glitch_create_install",
     "Create Game Install",
-    "Register a device install for the title's game. Returns the install id used by cloud save, leaderboards, and achievements.",
-    z.object({ ...optionalTitleShape, platform: z.string().max(64).optional(), device_id: z.string().max(191).optional(), version: z.string().max(64).optional() }),
+    "Create or resume a device install for the title's game (POST /titles/{title_id}/installs). user_install_id is the game's own stable per-device/per-player id: generate it once, persist it, and send the same value every time. Sending the same user_install_id again resumes that install instead of creating a duplicate. Games repeat the same request about every 30 seconds while running, with session_id, as the install heartbeat. Retention, playtime and payouts depend on it. Returns the Glitch install id (data.id) that cloud save, progression, validation and telemetry use. When the store launches a game it adds ?install_id=... to the launch URL; reuse that value as user_install_id.",
+    z.object({
+      ...optionalTitleShape,
+      user_install_id: z.string().min(1).max(255),
+      platform: z.string().max(50).optional(),
+      device_type: z.string().max(255).optional(),
+      operating_system: z.string().max(255).optional(),
+      game_version: z.string().max(50).optional(),
+      version: z.string().max(50).optional().describe("Deprecated alias of game_version."),
+      game_build_id: z.string().uuid().optional().describe("Glitch build id; when given, the build's version and channel win."),
+      build_type: z.enum(["production", "demo", "playtest"]).optional(),
+      device_id: z.string().max(255).optional(),
+      session_id: z.string().max(255).optional().describe("Reuse across heartbeats of one play session."),
+      user_name: z.string().max(255).optional(),
+      referral_source: z.enum(["social_media", "advertising", "influencer", "newsletter", "word_of_mouth", "other"]).optional(),
+      fingerprint_components: z.record(z.string(), z.unknown()).optional().describe("Optional device/os/display/hardware/environment/identifiers/desktop_data objects.")
+    }),
     false,
     async (client, input) => {
       const titleId = client.resolveTitleId(input.title_id);
-      const data = await client.createInstall(titleId, omitUndefined({ platform: input.platform, device_id: input.device_id, version: input.version }));
+      const data = await client.createInstall(titleId, omitUndefined({
+        user_install_id: input.user_install_id,
+        platform: input.platform,
+        device_type: input.device_type,
+        operating_system: input.operating_system,
+        game_version: input.game_version ?? input.version,
+        game_build_id: input.game_build_id,
+        build_type: input.build_type,
+        device_id: input.device_id,
+        session_id: input.session_id,
+        user_name: input.user_name,
+        referral_source: input.referral_source,
+        fingerprint_components: input.fingerprint_components as JsonObject | undefined
+      }));
       return toolSuccess({ title: "Install created", summary: "Persist the returned install id for later calls.", data, links: [{ name: "Open integration", url: client.dashboardUrl("title", { titleId }) }] });
     }
   ),
@@ -3001,12 +3501,12 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
   defineTool(
     "glitch_store_cloud_save",
     "Store Cloud Save",
-    "Upload a cloud save for a player install. `payload` is the base64-encoded save bytes (<=10 MB decoded). `checksum` is the SHA-256 hex of the DECODED bytes — it is auto-computed if omitted (do not hash the base64 string). Send `base_version` (the version the client last synced from) for optimistic concurrency: a mismatch returns HTTP 409 with a conflict_id; resolve it with glitch_resolve_cloud_save_conflict.",
+    "Upload a cloud save for a player install. `payload` is the base64-encoded save bytes (<=50 MB decoded). `checksum` is the SHA-256 hex of the DECODED bytes — it is auto-computed if omitted (do not hash the base64 string). Send `base_version` (the version the client last synced from) for optimistic concurrency: a mismatch returns HTTP 409 with a conflict_id; resolve it with glitch_resolve_cloud_save_conflict.",
     z.object({
       ...optionalTitleShape,
       install_id: z.string().min(1).max(191),
       slot_index: z.number().int().min(0).max(99).describe("Save slot number (0-99)."),
-      payload: z.string().min(1).describe("Base64-encoded save bytes (<=10 MB decoded)."),
+      payload: z.string().min(1).describe("Base64-encoded save bytes (<=50 MB decoded)."),
       save_type: z.enum(["manual", "auto", "checkpoint", "quicksave"]).optional().describe("Defaults to manual."),
       client_timestamp: z.string().optional().describe("ISO 8601 time the save was taken on the client. Defaults to now."),
       base_version: z.number().int().min(0).optional().describe("Version the client edited from; omit for a brand-new slot."),

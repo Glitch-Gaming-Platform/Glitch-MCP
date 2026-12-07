@@ -124,7 +124,7 @@ export class GlitchClient {
     return this.titles.get() || this.config.defaultTitleId;
   }
 
-  dashboardUrl(kind: "title" | "run" | "action" | "billing" | "hosting" | "distribution" | "leaderboards" | "achievements" | "reports", input: { titleId: string; runId?: string; actionId?: string; reportPath?: string }): string {
+  dashboardUrl(kind: "title" | "run" | "action" | "billing" | "hosting" | "distribution" | "leaderboards" | "achievements" | "reports" | "playtesting", input: { titleId: string; runId?: string; actionId?: string; reportPath?: string }): string {
     const base = this.config.dashboardBaseUrl.replace(/\/+$/, "");
     const titlePath = `${base}/agents/titles/${encodeURIComponent(input.titleId)}`;
 
@@ -145,6 +145,8 @@ export class GlitchClient {
       case "leaderboards":
       case "achievements":
         return `${base}/games/admin/${encodeURIComponent(input.titleId)}/${kind}`;
+      case "playtesting":
+        return `${base}/playtesting/${encodeURIComponent(input.titleId)}/view`;
       case "title":
       default:
         return titlePath;
@@ -967,6 +969,110 @@ export class GlitchClient {
 
   async listMultiplayerRealms(titleId: string, query?: JsonObject): Promise<JsonObject> {
     return this.http.get<JsonObject>(`/titles/${segment(titleId)}/multiplayer/realms`, query);
+  }
+
+  /** Public web analytics token and embed code for the game's website. */
+  async webTrackingToken(titleId: string): Promise<JsonObject> {
+    return this.http.get<JsonObject>(`/titles/${segment(titleId)}/webTrackingToken`);
+  }
+
+  // --- Runtime title tokens (install / deploy / hosting) ---
+  async listRuntimeTokens(titleId: string, query?: JsonObject): Promise<JsonObject> {
+    return this.http.get<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/runtime-tokens`, query);
+  }
+
+  async createRuntimeToken(titleId: string, body: JsonObject): Promise<JsonObject> {
+    return this.http.post<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/runtime-tokens`, { ...body, confirm: true });
+  }
+
+  async revokeRuntimeToken(titleId: string, tokenId: string): Promise<JsonObject> {
+    return this.http.deleteWithBody<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/runtime-tokens/${segment(tokenId)}`, { confirm: true });
+  }
+
+  // --- Playtesting ---
+  async getPlaytestSettings(titleId: string): Promise<JsonObject> {
+    return this.http.get<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/playtest-settings`);
+  }
+
+  async updatePlaytestSettings(titleId: string, body: JsonObject): Promise<JsonObject> {
+    return this.http.put<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/playtest-settings`, { ...body, confirm: true });
+  }
+
+  async listPlaytests(titleId: string, query?: JsonObject): Promise<JsonObject> {
+    return this.http.get<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/playtests`, query);
+  }
+
+  async getPlaytest(titleId: string, playtestId: string): Promise<JsonObject> {
+    return this.http.get<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/playtests/${segment(playtestId)}`);
+  }
+
+  async findPlaytesters(titleId: string, query?: JsonObject): Promise<JsonObject> {
+    return this.http.get<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/playtests/testers`, query);
+  }
+
+  async invitePlaytester(titleId: string, body: JsonObject): Promise<JsonObject> {
+    return this.http.post<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/playtests/invite`, { ...body, confirm: true });
+  }
+
+  async reviewPlaytestRequest(titleId: string, playtestId: string, decision: "approve" | "decline"): Promise<JsonObject> {
+    return this.http.post<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/playtests/${segment(playtestId)}/review`, { decision, confirm: true });
+  }
+
+  async updatePlaytestQuestions(titleId: string, playtestId: string, body: JsonObject): Promise<JsonObject> {
+    return this.http.put<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/playtests/${segment(playtestId)}/questions`, { ...body, confirm: true });
+  }
+
+  async getPlaytestResults(titleId: string, query?: JsonObject): Promise<JsonObject> {
+    return this.http.get<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/playtests/results`, query);
+  }
+
+  async listPlaytestMessages(titleId: string, playtestId: string, query?: JsonObject): Promise<JsonObject> {
+    return this.http.get<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/playtests/${segment(playtestId)}/messages`, query);
+  }
+
+  async sendPlaytestMessage(titleId: string, playtestId: string, body: JsonObject): Promise<JsonObject> {
+    return this.http.post<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/playtests/${segment(playtestId)}/messages`, { ...body, confirm: true });
+  }
+
+  async createPlaytestQuestion(titleId: string, body: JsonObject): Promise<JsonObject> {
+    return this.http.post<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/playtest-questions`, { ...body, confirm: true });
+  }
+
+  async updatePlaytestQuestion(titleId: string, questionId: string, body: JsonObject): Promise<JsonObject> {
+    return this.http.put<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/playtest-questions/${segment(questionId)}`, { ...body, confirm: true });
+  }
+
+  async deletePlaytestQuestion(titleId: string, questionId: string): Promise<JsonObject> {
+    return this.http.deleteWithBody<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/playtest-questions/${segment(questionId)}`, { confirm: true });
+  }
+
+  // --- Anonymous feedback forms ---
+  async listFeedbackForms(titleId: string): Promise<JsonObject> {
+    return this.http.get<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/feedback-forms`);
+  }
+
+  async getFeedbackForm(titleId: string, formId: string): Promise<JsonObject> {
+    return this.http.get<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/feedback-forms/${segment(formId)}`);
+  }
+
+  async createFeedbackForm(titleId: string, body: JsonObject): Promise<JsonObject> {
+    return this.http.post<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/feedback-forms`, { ...body, confirm: true });
+  }
+
+  async updateFeedbackForm(titleId: string, formId: string, body: JsonObject): Promise<JsonObject> {
+    return this.http.put<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/feedback-forms/${segment(formId)}`, { ...body, confirm: true });
+  }
+
+  async deleteFeedbackForm(titleId: string, formId: string): Promise<JsonObject> {
+    return this.http.deleteWithBody<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/feedback-forms/${segment(formId)}`, { confirm: true });
+  }
+
+  async getFeedbackResponses(titleId: string, formId: string, query?: JsonObject): Promise<JsonObject> {
+    return this.http.get<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/feedback-forms/${segment(formId)}/responses`, query);
+  }
+
+  async deleteFeedbackResponse(titleId: string, formId: string, responseId: string): Promise<JsonObject> {
+    return this.http.deleteWithBody<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/feedback-forms/${segment(formId)}/responses/${segment(responseId)}`, { confirm: true });
   }
 
   // --- Installs (the key used by cloud save, leaderboards, achievements) ---

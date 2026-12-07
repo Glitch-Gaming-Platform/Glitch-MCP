@@ -24,6 +24,7 @@
     "clean": "rm -rf dist coverage",
     "lint": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
     "test:commerce-contract": "npm run build && node scripts/check-microtransaction-contract.mjs",
+    "sync:integration-guides": "node scripts/sync-integration-guides.mjs",
     "prepack": "npm run build",
     "test": "vitest run",
     "test:watch": "vitest",
