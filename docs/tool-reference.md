@@ -1297,6 +1297,36 @@ For **trending hashtags**, use `operation: "tiktok.trending_hashtags"` and `argu
 
 Credentials remain server-side, `social:read` is required, and cross-title scheduler IDs are rejected. Check returned provider and HTTP status before describing data as current.
 
+## YouTube hashtag research via MCP
+
+`glitch_social_operation` with `operation: "youtube.hashtags"` returns hashtags for a YouTube video or Short, researched with the YouTube account connected to the scheduler. It is read-only (`confirm: false`), needs `social:read`, and accepts no YouTube credential in its inputs. Connect YouTube first with `oauth.connect.start` (`platform: "youtube"`) if `glitch_get_social_capabilities` shows it missing.
+
+```json
+{
+  "title_id": "<your-title-id>",
+  "operation": "youtube.hashtags",
+  "arguments": {
+    "scheduler_id": "<owned-scheduler-id>",
+    "keywords": ["retro fps", "boomer shooter"],
+    "window_days": 30,
+    "shorts_only": false
+  },
+  "confirm": false
+}
+```
+
+For each keyword (1-3; defaults to the game's genres and name) Glitch searches YouTube for recent, well-viewed videos (Gaming category by default), reads their titles, descriptions, tags and public statistics, and returns:
+
+- `hashtags`: each hashtag with `video_count` (how many researched videos use it), `total_views`, `median_views`, the `terms` it appeared for and up to three `example_videos`.
+- `suggested_hashtags`: the top 15 hashtags, ready to choose from.
+- `related_tags`: video tags the researched videos share (keyword ideas for titles and descriptions).
+- `scheduler_default_hashtags`: the scheduler's configured YouTube hashtags.
+- `cache`: per-term `from_cache`, `fetched_at`, `expires_at`, and the scheduler's remaining live lookups today.
+
+Optional arguments: `keyword` (single term), `window_days` (1-90, default 30), `region_code` (e.g. `US`), `language` (e.g. `en`), `shorts_only`, `gaming_only` (default true), `order` (`viewCount`, `relevance` or `date`), `limit` (1-50, default 30), `refresh`.
+
+Counts are observed usage, not search volume: YouTube does not expose hashtag search volume. Each term is cached for 24 hours, `refresh: true` refetches only terms cached over an hour ago, and each scheduler gets 15 new term lookups a day, so reuse keywords. Errors carry a `code`: `youtube_connection_required` / `youtube_reconnect_required` (connect or reconnect YouTube), `youtube_hashtag_daily_limit` or `youtube_quota_exceeded` (HTTP 429, retry later), `youtube_provider_error` (HTTP 502). The hosted connector exposes the same research as the `research_youtube_hashtags` tool.
+
 ## Game page
 
 Everything on the game's public page that the developer edits in the dashboard.

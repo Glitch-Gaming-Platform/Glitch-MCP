@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.12.0 — December 8, 2026
+
+- YouTube hashtag research: `glitch_social_operation` supports `youtube.hashtags`. It
+  returns the hashtags recent, well-viewed YouTube videos use for 1-3 keywords
+  (defaulting to the game's genres and name), with video counts, total and median
+  views, example videos, related tags and the scheduler's default YouTube hashtags.
+  It runs with the YouTube account connected to the scheduler and is read-only.
+  Each term is cached for 24 hours and each scheduler gets 15 new term lookups a
+  day. Counts are observed usage, not search volume. See
+  [YouTube hashtag research](docs/tool-reference.md#youtube-hashtag-research-via-mcp).
+
 ## 0.11.0 — December 7, 2026
 
 - Direct uploads work with Azure Blob as well as S3. `glitch_deploy_game_build` and
