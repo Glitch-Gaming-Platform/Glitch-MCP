@@ -57,6 +57,32 @@ import { progressionToolDefinitions } from "./progressionTools.js";
 import { businessAccountToolDefinitions } from "./businessAccountTools.js";
 
 /** Maximum upload size (50 MB), matching the hosted facade's limit. */
+/** The backend signs at most 1,000 multipart part URLs per request. */
+const DEPLOYMENT_URL_BATCH = 1000;
+const S3_MAX_PARTS = 10_000;
+const AZURE_MAX_PARTS = 50_000;
+
+/**
+ * Part size and count for a build upload. S3 keeps the requested size (10,000 parts max).
+ * Azure block uploads cap the size at max_part_size_bytes and the count at max_parts.
+ */
+export function planDeploymentParts(fileSize: number, requestedPartSize: number, init: JsonObject): { azure: boolean; partSize: number; totalParts: number } {
+  const azure = init.provider === "azure" || String(init.upload_id ?? "").startsWith("azblk_");
+  const maxParts = Number(init.max_parts) || (azure ? AZURE_MAX_PARTS : S3_MAX_PARTS);
+  const maxPartSize = Number(init.max_part_size_bytes) || 0;
+  let partSize = Math.max(1, requestedPartSize);
+  if (azure && maxPartSize > 0) {
+    partSize = Math.min(partSize, maxPartSize);
+  }
+  if (Math.ceil(fileSize / partSize) > maxParts) {
+    partSize = Math.ceil(fileSize / maxParts);
+  }
+  if (azure && maxPartSize > 0 && partSize > maxPartSize) {
+    throw new GlitchMcpError("validation_error", `The build is too large for a direct upload (${fileSize} bytes).`);
+  }
+  return { azure, partSize, totalParts: Math.max(1, Math.ceil(fileSize / partSize)) };
+}
+
 const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 const MAX_UPLOAD_BASE64_CHARS = Math.ceil((MAX_UPLOAD_BYTES * 4) / 3) + 4;
 
@@ -3700,7 +3726,7 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
         .describe("Required proven entry in the packaged build. Use index.html only when it is the real browser bootstrap; use the executable server module for Node builds."),
       ue_version: z.string().max(20).optional(),
       custom_variables: z.record(z.string(), z.unknown()).optional(),
-      part_size_mb: z.number().int().min(5).max(100).optional().describe("Multipart chunk size in MB (S3 minimum 5). Default 10.")
+      part_size_mb: z.number().int().min(5).max(100).optional().describe("Multipart chunk size in MB (minimum 5). Default 10. Capped to the storage's maximum part size.")
     }),
     false,
     async (client, input, ctx) => {
@@ -3725,22 +3751,34 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
           if (!uploadId) {
             throw new GlitchMcpError("upstream_error", "The deployment initiate response did not include an upload_id.");
           }
-          const totalParts = Math.max(1, Math.ceil(source.size / partSize));
-          const partNumbers = Array.from({ length: totalParts }, (_, i) => i + 1);
-          const urlsResp = await client.getDeploymentPartUrls(titleId, { upload_id: uploadId, file_path: filePath, part_numbers: partNumbers });
-          const urls = (urlsResp.urls || {}) as Record<string, string>;
+          // Azure block uploads (provider "azure", upload_id "azblk_…"): parts must fit
+          // max_part_size_bytes, at most max_parts (50,000), and complete without ETags.
+          const plan = planDeploymentParts(source.size, partSize, init);
+          const { azure, totalParts } = plan;
 
-          const parts: Array<{ PartNumber: number; ETag: string }> = [];
+          const urls: Record<string, string> = {};
+          for (let first = 1; first <= totalParts; first += DEPLOYMENT_URL_BATCH) {
+            const partNumbers = Array.from({ length: Math.min(DEPLOYMENT_URL_BATCH, totalParts - first + 1) }, (_, i) => first + i);
+            const urlsResp = await client.getDeploymentPartUrls(titleId, { upload_id: uploadId, file_path: filePath, part_numbers: partNumbers });
+            Object.assign(urls, (urlsResp.urls || {}) as Record<string, string>);
+          }
+
+          const parts: Array<{ PartNumber: number; ETag?: string }> = [];
           for (let n = 1; n <= totalParts; n++) {
-            const start = (n - 1) * partSize;
-            const end = Math.min(start + partSize, source.size);
+            const start = (n - 1) * plan.partSize;
+            const end = Math.min(start + plan.partSize, source.size);
             const chunk = await source.readPart(start, end);
             const url = urls[String(n)];
             if (!url) {
               throw new GlitchMcpError("upstream_error", `The server did not return a pre-signed URL for part ${n}.`);
             }
-            const etag = await client.uploadDeploymentPart(url, chunk);
-            parts.push({ PartNumber: n, ETag: etag });
+            if (azure) {
+              await client.uploadDeploymentBlock(url, chunk);
+              parts.push({ PartNumber: n });
+            } else {
+              const etag = await client.uploadDeploymentPart(url, chunk);
+              parts.push({ PartNumber: n, ETag: etag });
+            }
             await ctx?.progress?.(n, totalParts, `Uploaded part ${n}/${totalParts}`);
           }
           await client.completeDeploymentUpload(titleId, { upload_id: uploadId, file_path: filePath, parts });

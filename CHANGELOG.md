@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.11.0 — December 7, 2026
+
+- Direct uploads work with Azure Blob as well as S3. `glitch_deploy_game_build` and
+  `glitch_upload_distribution_artifact` declare the `upload_headers` and `azure_block`
+  upload capabilities. When the backend answers with an Azure block upload
+  (`provider: "azure"`, `upload_id` starting `azblk_`), build parts are PUT to their
+  block URLs without ETags, kept within `max_part_size_bytes` and `max_parts`, and the
+  upload is completed with part numbers only. S3 uploads are unchanged.
+- `glitch_deploy_game_build` requests part URLs 1,000 at a time, so builds with more
+  than 1,000 parts no longer fail validation.
+
 ## 0.10.0 — December 7, 2026
 
 - Playtesting: `glitch_get_playtest_settings`, `glitch_update_playtest_settings`,

@@ -3,6 +3,9 @@ import { GlitchMcpError, titleRequiredError } from "./errors.js";
 import { FetchLike, GlitchHttpClient } from "./http.js";
 import { SseMessage, parseSseStream } from "./sse.js";
 
+/** Sent on presign/initiate calls so the backend may route direct uploads to Azure Blob. */
+export const DIRECT_UPLOAD_CAPABILITIES = ["upload_headers", "azure_block"];
+
 export type JsonObject = Record<string, unknown>;
 
 export interface TitleSelectionStore {
@@ -216,8 +219,16 @@ export class GlitchClient {
     return this.http.get<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/analytics/capabilities`);
   }
 
+  /**
+   * Several reports run per call (a whole family when report_keys is omitted), so this call
+   * receives at least two minutes while preserving a larger caller-configured timeout.
+   */
   async analyticsQuery(titleId: string, body: JsonObject): Promise<JsonObject> {
-    return this.http.post<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/analytics/query`, body);
+    return this.http.postWithTimeout<JsonObject>(
+      `/mcp/v1/titles/${segment(titleId)}/analytics/query`,
+      body,
+      Math.max(this.config.timeoutMs, 120_000)
+    );
   }
 
   async steamResearch(titleId: string, operation: string, body: JsonObject): Promise<JsonObject> {
@@ -569,9 +580,13 @@ export class GlitchClient {
     return this.http.get<JsonObject>(this.distributionPath(titleId, "/artifacts"));
   }
 
-  /** Returns { artifact, upload_url, upload_method, upload_headers, expires_in_seconds }. */
+  /**
+   * Returns { artifact, upload_url, upload_method, upload_headers, upload_provider, expires_in_seconds }.
+   * Declares the direct-upload capabilities, so the URL may be S3 or Azure Blob: always PUT with
+   * exactly the returned upload_headers.
+   */
   async createDistributionArtifact(titleId: string, body: JsonObject): Promise<JsonObject> {
-    return this.http.post<JsonObject>(this.distributionPath(titleId, "/artifacts"), body);
+    return this.http.post<JsonObject>(this.distributionPath(titleId, "/artifacts"), { ...body, capabilities: DIRECT_UPLOAD_CAPABILITIES });
   }
 
   async distributionArtifactFromBuild(titleId: string, gameBuildId: string): Promise<JsonObject> {
@@ -1154,9 +1169,13 @@ export class GlitchClient {
     return this.http.put<JsonObject>(`/titles/${segment(titleId)}/deployments/${segment(buildId)}/status`, body);
   }
 
-  // --- Multipart build upload (S3 pre-signed part flow) ---
+  // --- Multipart build upload (S3 multipart or Azure Blob block upload) ---
+  /**
+   * Declares the direct-upload capabilities, so the backend may answer with an Azure block upload
+   * (provider "azure", upload_id "azblk_…", max_part_size_bytes, max_parts) instead of S3.
+   */
   async initiateDeploymentUpload(titleId: string, body?: JsonObject): Promise<JsonObject> {
-    return this.http.post<JsonObject>(`/titles/${segment(titleId)}/deployments/multipart/initiate`, body ?? {});
+    return this.http.post<JsonObject>(`/titles/${segment(titleId)}/deployments/multipart/initiate`, { ...(body ?? {}), capabilities: DIRECT_UPLOAD_CAPABILITIES });
   }
 
   async getDeploymentPartUrls(titleId: string, body: JsonObject): Promise<JsonObject> {
@@ -1182,6 +1201,14 @@ export class GlitchClient {
       throw new GlitchMcpError("upstream_error", "S3 did not return an ETag for the uploaded part.");
     }
     return etag;
+  }
+
+  /**
+   * PUT one block to its Azure Put Block SAS URL (the block id is part of the URL). Azure parts
+   * need no ETag: the upload is completed with part numbers only.
+   */
+  async uploadDeploymentBlock(blockUrl: string, bytes: Uint8Array): Promise<void> {
+    await this.http.putBinary(blockUrl, bytes, "application/octet-stream");
   }
 
   /**

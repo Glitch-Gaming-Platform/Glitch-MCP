@@ -177,7 +177,7 @@ describe("distribution tools", () => {
     expect(result.isError).toBeUndefined();
     expect(mock.requests.map((request) => request.url)).toEqual([`${base}/artifacts`, uploadUrl, `${base}/artifacts/art_1/complete`]);
 
-    expect(mock.requests[0]?.body).toEqual({ kind: "apk", filename: "game-release.apk", size_bytes: bytes.byteLength, version_code: 42 });
+    expect(mock.requests[0]?.body).toEqual({ kind: "apk", filename: "game-release.apk", size_bytes: bytes.byteLength, version_code: 42, capabilities: ["upload_headers", "azure_block"] });
     expect(new Headers(mock.requests[0]?.init?.headers).get("authorization")).toBe("Bearer glitch-user-token");
 
     const put = mock.requests[1];

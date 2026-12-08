@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { GlitchClient } from "../src/glitchClient.js";
 import { safeTool } from "../src/result.js";
-import { glitchToolDefinitions, type ToolRuntimeContext } from "../src/tools.js";
+import { glitchToolDefinitions, planDeploymentParts, type ToolRuntimeContext } from "../src/tools.js";
 import { createFetchMock, jsonResponse } from "./helpers.js";
 
 const config = {
@@ -1261,6 +1261,59 @@ describe("Glitch MCP tools", () => {
     const confirm = mock.requests.find((r) => r.url.endsWith("/deployments/confirm"));
     expect(confirm?.body).toMatchObject({ version_string: "1.0.0", build_type: "production", deployment_type: "wasm" });
     expect(result.structuredContent?.data).toMatchObject({ id: "build_1", status: "processing" });
+    // Capabilities are declared so the backend may choose Azure.
+    const initiate = mock.requests.find((r) => r.url.endsWith("/deployments/multipart/initiate"));
+    expect(initiate?.body).toMatchObject({ capabilities: ["upload_headers", "azure_block"] });
+  });
+
+  it("deploys a build through an Azure block upload without ETags", async () => {
+    const blockUrl = (n: number) => `https://acct.blob.core.windows.net/game-uploads/x.zip?sig=s&comp=block&blockid=${n}`;
+    const mock = createFetchMock((req) => {
+      if (req.url.endsWith("/deployments/multipart/initiate")) {
+        return jsonResponse({ data: { provider: "azure", upload_id: "azblk_01J", file_path: "pending_game_uploads/title_default/x.zip", max_part_size_bytes: 8, max_parts: 50000, requires_etag: false } });
+      }
+      if (req.url.endsWith("/deployments/multipart/urls")) {
+        const numbers = (req.body as { part_numbers: number[] }).part_numbers;
+        return jsonResponse({ data: { urls: Object.fromEntries(numbers.map((n) => [String(n), blockUrl(n)])) } });
+      }
+      if (req.url.startsWith("https://acct.blob.core.windows.net/")) {
+        return new Response(null, { status: 201 });
+      }
+      if (req.url.endsWith("/deployments/multipart/complete")) {
+        return jsonResponse({ data: { success: true } });
+      }
+      if (req.url.endsWith("/deployments/confirm")) {
+        return jsonResponse({ data: { id: "build_2", status: "processing" } });
+      }
+      return jsonResponse({ data: {} });
+    });
+
+    const client = new GlitchClient(config, mock.fetch);
+    // 20 bytes with an 8-byte block limit -> 3 blocks.
+    const content_base64 = Buffer.from("PK pretend zip bytes").toString("base64");
+    const result = await callTool("glitch_deploy_game_build", client, {
+      content_base64,
+      file_name: "build.zip",
+      version_string: "1.0.1",
+      build_type: "production",
+      deployment_type: "wasm",
+      entry_point: "index.html"
+    });
+
+    expect(result.isError).toBeUndefined();
+    const puts = mock.requests.filter((r) => r.url.startsWith("https://acct.blob.core.windows.net/"));
+    expect(puts.map((r) => r.url)).toEqual([blockUrl(1), blockUrl(2), blockUrl(3)]);
+    expect(puts.every((r) => r.init?.method === "PUT")).toBe(true);
+    const complete = mock.requests.find((r) => r.url.endsWith("/deployments/multipart/complete"));
+    expect(complete?.body).toEqual({ upload_id: "azblk_01J", file_path: "pending_game_uploads/title_default/x.zip", parts: [{ PartNumber: 1 }, { PartNumber: 2 }, { PartNumber: 3 }] });
+  });
+
+  it("plans deployment parts within each provider's limits", () => {
+    const MB = 1024 * 1024;
+    expect(planDeploymentParts(25 * MB, 10 * MB, { upload_id: "u" })).toEqual({ azure: false, partSize: 10 * MB, totalParts: 3 });
+    expect(planDeploymentParts(25 * MB, 10 * MB, { provider: "azure", max_part_size_bytes: 4 * MB })).toEqual({ azure: true, partSize: 4 * MB, totalParts: 7 });
+    expect(planDeploymentParts(200_000 * MB, 1 * MB, { upload_id: "azblk_1" }).totalParts).toBeLessThanOrEqual(50_000);
+    expect(() => planDeploymentParts(100, 1, { provider: "azure", max_part_size_bytes: 1, max_parts: 10 })).toThrow();
   });
 });
 

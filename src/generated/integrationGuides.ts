@@ -3814,12 +3814,12 @@ var buildDeployLlmDoc = (titleId, context = {}) => {
 	const t = titleId;
 	const builds = asArray(context.builds || context?.title?.builds);
 	return [
-		header$1(t, "Deploy (Build Uploads)", "Upload a packaged game build (.zip) via the S3 multipart flow, confirm the build record, wait for the deployment job to finish, and activate/rollback only publishable builds. Follow the exact upload order. This is a developer/CI action (deploy token or admin JWT), not a player action. If engine, runtime, entry point, build channel, version, Dockerfile, or container port is unknown, ASK before generating deployment code.", `- Deploy endpoints require **deploy-create rights**: a **deploy token** OR a title-administrator JWT. A plain public title token is NOT sufficient.
+		header$1(t, "Deploy (Build Uploads)", "Upload a packaged game build (.zip) via the multipart flow (S3 multipart or Azure Blob block upload, chosen by Glitch), confirm the build record, wait for the deployment job to finish, and activate/rollback only publishable builds. Follow the exact upload order. This is a developer/CI action (deploy token or admin JWT), not a player action. If engine, runtime, entry point, build channel, version, Dockerfile, or container port is unknown, ASK before generating deployment code.", `- Deploy endpoints require **deploy-create rights**: a **deploy token** OR a title-administrator JWT. A plain public title token is NOT sufficient.
 - Deploy tokens usually start with \`gl_deploy_\` and may have abilities such as \`deployments:read\`, \`deployments:create\`, \`deployments:activate\`, or \`deployments:*\`.
 - Never ship a deploy token in a game client, downloadable build, source map, public repo, or browser runtime.`),
 		buildContextBlock(t, context),
 		"\n## Page Scope",
-		"- This Deploy page covers browser uploads, S3 multipart upload, local/dev upload fallback, build confirmation, build status activation/rollback, deploy tokens, current build history, packaging rules for supported runtimes, CLI/automation, and common processing failures.",
+		"- This Deploy page covers browser uploads, multipart upload (S3 or Azure Blob), local/dev upload fallback, build confirmation, build status activation/rollback, deploy tokens, current build history, packaging rules for supported runtimes, CLI/automation, and common processing failures.",
 		"- Deploy is not runtime gameplay code. Do not call these endpoints from a shipped game client.",
 		"- The backend deployment_type enum is exact: `iframe`, `wasm`, `node`, `container`, `streamed_native`, `pixel_streaming`. Do NOT send `html5`, `webgl`, `windows`, `linux`, `unity`, or `unreal` as `deployment_type`.",
 		"- The backend build_type enum is exact: `production`, `playtest`, `demo`.",
@@ -3899,7 +3899,7 @@ var buildDeployLlmDoc = (titleId, context = {}) => {
 				"pixel_streaming",
 				"Unreal Pixel Streaming or similar server-retained stream deployment.",
 				"The shell/script or signaling web entry required by the packaged streamer.",
-				"Package the signaling/runtime folder exactly as the streamer expects. Very large ZIPs should use multipart/S3 direct upload.",
+				"Package the signaling/runtime folder exactly as the streamer expects. Very large ZIPs should use multipart direct upload.",
 				"Automatic for discovered standard `player.html`/`player.htm`; custom frontend filenames must add it manually."
 			]
 		]),
@@ -3920,28 +3920,57 @@ var buildDeployLlmDoc = (titleId, context = {}) => {
 		"\n## Multipart upload flow — DO THESE IN ORDER",
 		"\n### 1. Initiate — POST `/titles/" + t + "/deployments/multipart/initiate`",
 		"Request fields:",
-		fieldList$1([[
-			"upload_id",
-			"string",
-			false,
-			"Existing S3 multipart upload id when attempting to resume an active upload. Send together with file_path."
-		], [
-			"file_path",
-			"string",
-			false,
-			"Existing upload object key when attempting to resume an active upload. Send together with upload_id."
-		]]),
-		"Returns either S3 mode or a local/dev fallback:",
+		fieldList$1([
+			[
+				"capabilities",
+				"string[]",
+				false,
+				"Send `[\"upload_headers\",\"azure_block\"]` when your uploader handles both providers (steps 3 and 4). Without it Glitch always uses S3. Header alternative: `X-Glitch-Upload-Capabilities: upload_headers,azure_block`."
+			],
+			[
+				"upload_id",
+				"string",
+				false,
+				"Existing multipart upload id when attempting to resume an active upload. Send together with file_path. A resumed upload stays on the provider it started on."
+			],
+			[
+				"file_path",
+				"string",
+				false,
+				"Existing upload object key when attempting to resume an active upload. Send together with upload_id."
+			]
+		]),
+		"Returns S3 mode, Azure mode (only when you sent the capabilities) or a local/dev fallback:",
 		responseList$1([
+			[
+				"provider",
+				"\"s3\"|\"azure\"|null",
+				"Storage that receives the parts."
+			],
 			[
 				"upload_id",
 				"string|null",
-				"S3 multipart upload id. Present for S3 mode."
+				"Multipart upload id. Azure ids start with `azblk_`."
 			],
 			[
 				"file_path",
 				"string",
 				"Object key/path such as `pending_game_uploads/" + t + "/xxx.zip`. Required for every following backend step."
+			],
+			[
+				"max_part_size_bytes",
+				"integer|null",
+				"Azure only: largest allowed part."
+			],
+			[
+				"max_parts",
+				"integer|null",
+				"Azure only: 50000."
+			],
+			[
+				"requires_etag",
+				"boolean|null",
+				"Azure only: false (complete with part numbers only)."
 			],
 			[
 				"upload_url",
@@ -3971,19 +4000,19 @@ var buildDeployLlmDoc = (titleId, context = {}) => {
 			],
 			[
 				"part_numbers",
-				"integer[] (1..N, each 1–10000)",
+				"integer[] (at most 1000 per request; each 1–10000 for S3, 1–50000 for Azure)",
 				true,
-				"One entry per part. Compute N = ceil(fileSize / partSize), partSize ≥ 5 MB."
+				"Compute N = ceil(fileSize / partSize). S3: partSize ≥ 5 MB. Azure: partSize ≤ max_part_size_bytes and N ≤ max_parts."
 			]
 		]),
 		"Response fields:",
 		responseList$1([[
 			"urls",
 			"object { [partNumber: string]: URL string }",
-			"Map of requested part number to presigned UploadPart URL."
+			"Map of requested part number to presigned URL (S3 UploadPart or Azure Put Block)."
 		]]),
 		"\n### 3. Upload each part",
-		"HTTP `PUT` the raw bytes of each part to its pre-signed URL (NO Authorization header — the URL is pre-signed). Capture the `ETag` response header for each part. S3 requires each part >= 5 MB except the last. Browser uploads should keep progress per uploaded part and retain the file_path/upload_id until complete.",
+		"HTTP `PUT` the raw bytes of each part to its pre-signed URL exactly as returned (NO Authorization header — the URL is pre-signed). S3: capture the `ETag` response header for each part; each part >= 5 MB except the last. Azure (`provider: \"azure\"`): no ETag is returned or needed. Browser uploads should keep progress per uploaded part and retain the file_path/upload_id until complete.",
 		"\n### 4. Complete — POST `/titles/" + t + "/deployments/multipart/complete`",
 		fieldList$1([
 			[
@@ -4000,16 +4029,16 @@ var buildDeployLlmDoc = (titleId, context = {}) => {
 			],
 			[
 				"parts",
-				"array of { PartNumber:int, ETag:string }",
+				"array of { PartNumber:int, ETag?:string }",
 				true,
-				"One entry per uploaded part, in ascending PartNumber order. Use the exact ETag S3 returned (keep the quotes)."
+				"One entry per uploaded part, in ascending PartNumber order. S3: use the exact ETag S3 returned (keep the quotes). Azure: `{ PartNumber }` only."
 			]
 		]),
 		"Completion response fields:",
 		responseList$1([[
 			"success",
 			"boolean",
-			"True when S3 multipart completion succeeded. A 500 response may instead return `{ \"error\": string }`."
+			"True when multipart completion succeeded. A 500 response may instead return `{ \"error\": string }`."
 		]]),
 		"\n### 5. Confirm — POST `/titles/" + t + "/deployments/confirm`",
 		fieldList$1([
@@ -4103,7 +4132,7 @@ var buildDeployLlmDoc = (titleId, context = {}) => {
 		]),
 		schemaSection$1("Update build status response", gameBuildResponseFields),
 		"\n## Browser Page Behavior to Preserve",
-		"- The uploader accepts `.zip` only and does not impose the old 2 GB browser limit because multipart/S3 direct upload is used for large files.",
+		"- The uploader accepts `.zip` only and does not impose the old 2 GB browser limit because multipart direct upload is used for large files.",
 		"- It shows current builds newest first. Some server-retained deployment families, especially pixel/VM streaming, intentionally expose a smaller visible history because retaining many server images is expensive.",
 		"- Build activation is a status update, not a re-upload. Rollback/unpublish by setting another build ready or setting a build inactive according to the UI flow.",
 		"- A newly confirmed build normally activates itself when `ProcessGameDeploymentJob` finishes successfully. Poll the returned id instead of sending an immediate activation request.",
@@ -4160,13 +4189,13 @@ var buildDeployLlmDoc = (titleId, context = {}) => {
 			[
 				"500",
 				"-",
-				"S3 complete failed, processing failed, or backend storage/publish failed.",
-				"Ensure parts are ascending by PartNumber with correct ETags; surface processing logs when available."
+				"Multipart complete failed, processing failed, or backend storage/publish failed.",
+				"Ensure parts are ascending by PartNumber with correct ETags (S3); surface processing logs when available."
 			]
 		]),
 		"\n## Rules / do NOT",
 		"- Do NOT add an Authorization header to the pre-signed part PUTs.",
-		"- Do NOT reorder parts — `parts` must be ascending by PartNumber with the exact ETags returned.",
+		"- Do NOT reorder parts — `parts` must be ascending by PartNumber, with the exact ETags returned for S3.",
 		"- Do NOT call confirm before complete succeeds, except in local fallback where the whole file was PUT to `upload_url`.",
 		"- Do NOT activate a build while it is `processing`. Persist the id and resume polling it after restarts or interrupted runs.",
 		"- Do NOT send `html5`, `webgl`, `windows`, or `linux` as `deployment_type`; use one of `iframe|wasm|node|container|streamed_native|pixel_streaming`.",
