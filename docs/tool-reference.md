@@ -1333,7 +1333,17 @@ Counts are observed usage, not search volume: YouTube does not expose hashtag se
 
 The plan covers social media, influencer campaigns, paid ads and website hosting. Distribution through Glitch is optional; cloud saves, leaderboards, achievements, multiplayer and purchases are only planned when it is chosen. Each step has a status (`todo`, `done`, `needs_decision`, `skipped`), the tool to call (`npm_tool`, plus `operation` for `glitch_social_operation` and `glitch_influencer_campaign_operation`; `hosted_tool` for the hosted connector), arguments, the integration guide section to read, a dashboard link when the step is done in Glitch, `requires_approval`, and how to verify it. Both tools are read-only.
 
-Start it with the `glitch_guided_game_setup` prompt (`/glitch_guided_game_setup` with the bundled commands), or just ask the AI to set up the game. The hosted connector has the same flow as `start_game_setup`, `get_game_setup_plan` and the `guided_game_setup` prompt.
+Start it with the command for your AI once Glitch MCP is installed:
+
+| AI | Command |
+| --- | --- |
+| Claude Code | `/mcp__glitch__glitch_guided_game_setup` |
+| Codex | `/prompts:glitch_guided_game_setup` (after `npx -y glitch-mcp install-codex-prompts`) |
+| Cursor | `/glitch_guided_game_setup` (after `npx -y glitch-mcp install-cursor-prompts --project-root .`) |
+| Gemini CLI | `/guided_game_setup` |
+| ChatGPT, Claude.ai and others | `Using the Glitch MCP, set up my game.` |
+
+The hosted connector has the same flow as `start_game_setup`, `get_game_setup_plan` and the `guided_game_setup` prompt.
 
 ## Tracking links via MCP
 
