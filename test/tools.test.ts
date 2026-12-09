@@ -36,6 +36,8 @@ describe("Glitch MCP tools", () => {
       "glitch_market_research",
       "glitch_get_steam_financials",
       "glitch_sync_steam_financials",
+      "glitch_set_steam_financial_key",
+      "glitch_remove_steam_financial_key",
       "glitch_get_game_monetization",
       "glitch_update_game_monetization",
       "glitch_get_game_discounts",
@@ -462,6 +464,29 @@ describe("Glitch MCP tools", () => {
     expect(sync.isError).toBeUndefined();
     expect(mock.requests[2]?.url).toBe("https://mcp.example.test/mcp/v1/titles/title_default/steam-financials/sync");
     expect(mock.requests[2]?.init?.method).toBe("POST");
+  });
+
+  it("stores and removes the title's Steam Financial API key only after confirmation", async () => {
+    const key = "1638TESTKEY0000000000000000F0780";
+    const mock = createFetchMock(() => jsonResponse({ data: { saved: true, status: { connected: true, key_hint: "••••••••0780" } } }));
+    const client = new GlitchClient(config, mock.fetch);
+
+    await expect(callTool("glitch_set_steam_financial_key", client, { api_key: key })).rejects.toThrow(/confirm=true/);
+    await expect(callTool("glitch_set_steam_financial_key", client, { api_key: "not a key at all!!", confirm: true })).rejects.toThrow(/letters and digits/);
+    await expect(callTool("glitch_remove_steam_financial_key", client, {})).rejects.toThrow(/confirm=true/);
+    expect(mock.requests).toHaveLength(0);
+
+    const saved = await callTool("glitch_set_steam_financial_key", client, { api_key: ` ${key} `, confirm: true });
+    expect(saved.isError).toBeUndefined();
+    expect(mock.requests[0]?.url).toBe("https://mcp.example.test/mcp/v1/titles/title_default/steam-financials/key");
+    expect(mock.requests[0]?.init?.method).toBe("PUT");
+    expect(JSON.parse(String(mock.requests[0]?.init?.body))).toEqual({ api_key: key, confirm: true });
+    expect(JSON.stringify(saved.structuredContent)).not.toContain(key);
+
+    const removed = await callTool("glitch_remove_steam_financial_key", client, { purge_data: true, confirm: true });
+    expect(removed.isError).toBeUndefined();
+    expect(mock.requests[1]?.init?.method).toBe("DELETE");
+    expect(JSON.parse(String(mock.requests[1]?.init?.body))).toEqual({ purge_data: true, confirm: true });
   });
 
   it("researches Steam comparables without starting an Agent run", async () => {

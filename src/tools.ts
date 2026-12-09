@@ -1123,13 +1123,13 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
   defineTool(
     "glitch_get_steam_financials",
     "Get Steam Sales and Wishlists",
-    "Read the title's Steamworks Financial API data synced into Glitch. view=reports (default) returns the report bundle: summary, sales_timeseries, sales_monthly, sales_by_country, sales_by_region, sales_by_product, sales_by_platform, sales_by_sale_type, sales_by_discount, sales_by_price_point, activations_by_key_request, revenue_share_tiers, wishlist_timeseries, wishlist_by_country, wishlist_by_region, wishlist_by_language, wishlist_platforms and wishlist_to_sales_funnel. view=sales returns paginated line items with every GetDetailedSales field; view=wishlists returns daily wishlist rows (dimension=country|language adds breakdowns); view=status shows connection, partner, sync times and stored date ranges. Revenue is USD; sales dates are Pacific Time and wishlist dates GMT. The Financial API key is connected in the Glitch dashboard, never through MCP.",
+    "Read the title's Steamworks Financial API data that Glitch keeps as a daily history (every past day back to the first sale and the app's first wishlist day, refreshed every 6 hours). view=reports (default) returns the report bundle: summary, daily_history (per day plus running lifetime net units, lifetime net revenue and wishlist balance, like a follower history), sales_timeseries, sales_monthly, sales_by_country, sales_by_region, sales_by_product, sales_by_platform, sales_by_sale_type, sales_by_discount, sales_by_price_point, activations_by_key_request, revenue_share_tiers, wishlist_timeseries, wishlist_by_country, wishlist_by_region, wishlist_by_language, wishlist_platforms and wishlist_to_sales_funnel. view=sales returns paginated line items with every GetDetailedSales field; view=wishlists returns daily wishlist rows (dimension=country|language adds breakdowns); view=status shows connection, partner, sync times, stored date ranges and history.collection (active, paused_archived, retrying_daily_key_rejected, not_connected). Revenue is USD; sales dates are Pacific Time and wishlist dates GMT. Set the Financial API key with glitch_set_steam_financial_key or in the Glitch dashboard.",
     z.object({
       ...optionalTitleShape,
       view: z.enum(["reports", "sales", "wishlists", "status"]).default("reports"),
       from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
       to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-      report_keys: z.array(z.string().regex(/^[a-z_]+$/)).max(18).optional(),
+      report_keys: z.array(z.string().regex(/^[a-z_]+$/)).max(19).optional(),
       app_scope: z.enum(["title", "partner"]).optional(),
       app_id: z.number().int().positive().optional(),
       limit: z.number().int().min(1).max(1000).optional(),
@@ -1160,7 +1160,7 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
   defineTool(
     "glitch_sync_steam_financials",
     "Refresh Steam Sales and Wishlists",
-    "Queue a pull of the latest sales and/or wishlist data from the Steamworks Financial API into Glitch. Read-only toward Steam; it only updates Glitch's copy of the data. Requires the title to have a Financial API key connected in the Glitch dashboard.",
+    "Queue a pull of the latest sales and/or wishlist data from the Steamworks Financial API into Glitch now instead of waiting for the 6-hourly refresh. Read-only toward Steam; it only updates Glitch's copy of the data. Requires a Financial API key set with glitch_set_steam_financial_key or in the Glitch dashboard.",
     z.object({
       ...optionalTitleShape,
       datasets: z.array(z.enum(["sales", "wishlists"])).min(1).max(2).optional()
@@ -1174,6 +1174,47 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
         summary: "Glitch is pulling Steam data in the background. Check progress with glitch_get_steam_financials view=status.",
         data
       });
+    }
+  ),
+
+  defineTool(
+    "glitch_set_steam_financial_key",
+    "Set Steam Financial API Key",
+    "Save the title's Steamworks Financial API key when the developer gives it and asks you to store it. Use the Web API key of a Financial API Group (Steamworks: Users & Permissions > Manage Groups). Steam checks the key first and an invalid key is not saved. Glitch stores it encrypted on this title, never returns it (only the last 4 characters), backfills the full sales and wishlist history and keeps a daily history every 6 hours. Replacing a key that belongs to a different Steam partner deletes the old partner's stored sales. Never repeat the key back in chat. Needs an MCP credential with titles:write.",
+    z.object({
+      ...optionalTitleShape,
+      api_key: z.string().trim().min(16).max(128).regex(/^[A-Za-z0-9]+$/, "Use the Steamworks Web API key (letters and digits only)."),
+      sync: z.boolean().optional().describe("Start the first sync now. Default true."),
+      confirm: z.boolean().default(false).describe("Must be true. Stores a credential on this title, replacing any existing key.")
+    }),
+    false,
+    async (client, input) => {
+      requireConfirmation(input.confirm, "Saving a Steam Financial API key");
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.setSteamFinancialKey(titleId, omitUndefined({ api_key: input.api_key, sync: input.sync }));
+      return toolSuccess({
+        title: "Steam Financial API key saved",
+        summary: "Steam verified the key. Glitch stored it encrypted on this title and is collecting the sales and wishlist history. Check progress with glitch_get_steam_financials view=status.",
+        data
+      });
+    }
+  ),
+
+  defineTool(
+    "glitch_remove_steam_financial_key",
+    "Remove Steam Financial API Key",
+    "Remove the title's Steam Financial API key so Glitch stops collecting its sales and wishlist history. The history already collected is kept unless purge_data=true, which deletes it.",
+    z.object({
+      ...optionalTitleShape,
+      purge_data: z.boolean().optional().describe("Also delete the stored Steam sales and wishlist history. Default false."),
+      confirm: z.boolean().default(false).describe("Must be true. Stops Steam history collection for this title.")
+    }),
+    false,
+    async (client, input) => {
+      requireConfirmation(input.confirm, "Removing the Steam Financial API key");
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.removeSteamFinancialKey(titleId, omitUndefined({ purge_data: input.purge_data }));
+      return toolSuccess({ title: "Steam Financial API key removed", summary: input.purge_data ? "The key and the stored Steam history were deleted." : "The key was removed; the stored Steam history is kept.", data });
     }
   ),
 

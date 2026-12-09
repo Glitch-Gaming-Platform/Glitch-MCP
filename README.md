@@ -387,8 +387,10 @@ The adapter exposes a guarded tool surface. Social primitives are discovered dyn
 - `glitch_get_steam_financials` — Steam sales and wishlists from the Steamworks Financial API, synced into Glitch
   (dashboard: `/reports/<title_id>/title/sales?tab=steam`): revenue, units, refunds, taxes and key activations by day,
   country, region, product, platform, discount and price point; wishlists by day, country, language and platform;
-  the wishlist-to-sales funnel; and raw line items. `glitch_sync_steam_financials` queues a refresh from Steam.
-  The Financial API key is connected in the dashboard, never through MCP.
+  the wishlist-to-sales funnel; a `daily_history` with running lifetime units, revenue and wishlist balance; and raw
+  line items. `glitch_sync_steam_financials` queues a refresh from Steam. `glitch_set_steam_financial_key` saves the
+  title's Financial API key (verified with Steam, stored encrypted, never returned) and
+  `glitch_remove_steam_financial_key` removes it; both need `confirm: true` and `titles:write`.
 - `glitch_get_billing_status`
 - `glitch_social_operation` supports TikTok `tiktok.hashtags` (connected Business Account, keyword + optional language), `tiktok.trending_hashtags` (connected TikTok Ads account), and `tiktok.hashtag_detail`. See [TikTok hashtag discovery](docs/tool-reference.md#tiktok-hashtag-discovery-via-mcp).
 - `glitch_start_game_setup` and `glitch_get_game_setup_plan` run a guided setup interview for social media, influencer campaigns, paid ads, analytics and website hosting (plus distribution through Glitch if chosen) and return a step-by-step plan built from the answers. Start it with `/mcp__glitch__glitch_guided_game_setup` in Claude Code, `/prompts:glitch_guided_game_setup` in Codex, `/glitch_guided_game_setup` in Cursor, `/guided_game_setup` in Gemini CLI, or by saying "Using the Glitch MCP, set up my game." See [guided game setup](docs/tool-reference.md#guided-game-setup).

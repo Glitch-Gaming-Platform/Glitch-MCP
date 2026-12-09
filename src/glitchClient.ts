@@ -250,6 +250,16 @@ export class GlitchClient {
     return this.http.post<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/steam-financials/sync`, body);
   }
 
+  /** Verify and store the title's Steam Financial API key (encrypted; never returned). */
+  async setSteamFinancialKey(titleId: string, body: JsonObject): Promise<JsonObject> {
+    return this.http.put<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/steam-financials/key`, { ...body, confirm: true });
+  }
+
+  /** Remove the title's Steam Financial API key; purge_data also deletes the stored history. */
+  async removeSteamFinancialKey(titleId: string, body: JsonObject): Promise<JsonObject> {
+    return this.http.deleteWithBody<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/steam-financials/key`, { ...body, confirm: true });
+  }
+
   async gameMonetization(titleId: string): Promise<JsonObject> {
     return this.http.get<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/monetization`);
   }

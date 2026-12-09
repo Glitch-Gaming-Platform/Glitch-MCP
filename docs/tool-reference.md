@@ -598,20 +598,29 @@ Distribution errors include `upstreamCode`, `retryable`, `remediation`, and
 
 ### Steam sales and wishlists (Steamworks Financial API)
 
-Connect a Steamworks Financial API Group key in the dashboard (Reports > Wishlists & Sales > Steam). Glitch verifies it
-with Steam, stores it encrypted, and syncs every six hours. MCP can read the data and queue a refresh, but cannot see or
-change the key.
+Connect a Steamworks Financial API Group key with `glitch_set_steam_financial_key` or in the dashboard (Reports >
+Wishlists & Sales > Steam). Glitch verifies it with Steam, stores it encrypted on the title, backfills every past day
+Steam reports, and keeps the daily history current every six hours. MCP can set, replace or remove the key, but can never
+read it back: responses show only the last four characters.
 
 - `glitch_get_steam_financials` — `view` is `reports` (default), `sales`, `wishlists` or `status`.
   - `reports` accepts `from`, `to` (YYYY-MM-DD), `report_keys`, `app_scope` (`title` or `partner`), `app_id`, `limit`.
     Reports: `summary`, `sales_timeseries`, `sales_monthly`, `sales_by_country`, `sales_by_region`, `sales_by_product`,
     `sales_by_platform`, `sales_by_sale_type`, `sales_by_discount`, `sales_by_price_point`, `activations_by_key_request`,
     `revenue_share_tiers`, `wishlist_timeseries`, `wishlist_by_country`, `wishlist_by_region`, `wishlist_by_language`,
-    `wishlist_platforms`, `wishlist_to_sales_funnel`.
+    `wishlist_platforms`, `wishlist_to_sales_funnel`, `daily_history` (one row per day with that day's sales and
+    wishlist activity plus `lifetime_net_units_sold`, `lifetime_net_sales_usd` and `wishlist_balance` as of that day).
   - `sales` returns paginated line items (every `GetDetailedSales` field) and filters by `country_code`, `platform`,
     `line_item_type`, `package_sale_type`, `packageid`.
   - `wishlists` returns daily rows; `dimension=country|language` adds the breakdown rows.
 - `glitch_sync_steam_financials` — queue a refresh of `sales` and/or `wishlists`.
+- `glitch_set_steam_financial_key` — `api_key`, optional `sync` (default true), `confirm: true`. An invalid key is not
+  saved. A key for a different Steam partner replaces the old partner's stored sales. Needs `titles:write`.
+- `glitch_remove_steam_financial_key` — optional `purge_data` (default false keeps the history), `confirm: true`.
+
+`view=status` includes `history.collection`: `active`, `paused_archived` (archived games are skipped and catch up when
+unarchived), `retrying_daily_key_rejected` (Steam rejected the key; retried once a day until it works or is replaced) or
+`not_connected`.
 
 Revenue is USD. Sales dates are Pacific Time and wishlist dates GMT, as Steam reports them.
 
