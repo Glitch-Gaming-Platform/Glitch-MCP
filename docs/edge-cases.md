@@ -12,6 +12,10 @@ This file documents expected behavior for commercial, auth, UX, and operational 
 | Token valid but title removed | Return `permission_denied` or `not_found`. |
 | No Glitch MCP plan on the game | Return 402 `subscription_required` (upstream code `mcp_subscription_required`) with the $10/month plan and `billing_url` (the MCP subscribe page). |
 | Plan canceled or payment failed | Same as above; access is checked against the live subscription. |
+| Game on the 3-day free trial | Full access while the Stripe subscription is `trialing`. `glitch_get_billing_status` shows the trial end and first charge dates. |
+| Free trial canceled | Access continues until the trial ends, then stops; nothing is charged. `glitch_resume_mcp_subscription` keeps it before the end. |
+| First charge fails when the trial ends | The subscription goes `past_due` and access pauses (402 `subscription_required`) until the card is updated through the emailed invoice link. Canceling then voids the unpaid invoice. |
+| Customer already used a free trial | No second trial (matched by business account, user, Stripe customer, card or device); the plan is billed from the first day. |
 | Monthly Glitch Agent runs used up | Return 402 with a message about the run allowance and `billing_url`. |
 | Scope missing | Return `permission_denied` with missing scope. |
 

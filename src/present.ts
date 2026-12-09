@@ -242,12 +242,45 @@ export function presentTitles(data: JsonObject): string {
   return lines.join("\n");
 }
 
+/** The Glitch MCP free trial block from a billing payload (mcp_subscription.trial), if any. */
+export function mcpTrialFrom(data: JsonObject): JsonObject | undefined {
+  return asRecord(asRecord(data.mcp_subscription)?.trial);
+}
+
+/** Billing dates arrive as UTC ISO-8601 strings; show them unambiguously in UTC. */
+function utcDate(value: unknown): string | undefined {
+  const raw = str(value);
+  if (!raw) return undefined;
+  const date = new Date(raw);
+  if (Number.isNaN(date.getTime())) return raw;
+  return `${date.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+}
+
 export function presentBilling(data: JsonObject): string {
   const hasAccess = data.has_access === true;
   const mcp = asRecord(data.mcp_subscription) || {};
   const plan = asRecord(mcp.plan) || {};
+  const trial = mcpTrialFrom(data) || {};
+  const isTrialing = trial.is_trialing === true;
   const priceLabel = str(plan.price_label) || str(data.price_label) || "$10/month per game";
-  const lines: string[] = [`**Glitch MCP:** ${hasAccess ? "active" : `not active. Subscribe for ${priceLabel}, or use any paid Glitch plan.`}`];
+  const trialDays = typeof trial.trial_days === "number" ? trial.trial_days : typeof plan.trial_days === "number" ? plan.trial_days : 3;
+  const status = hasAccess
+    ? (isTrialing ? (trial.cancel_at_period_end === true ? "active on a canceled free trial" : "active on a free trial") : "active")
+    : trial.available === true
+      ? `not active. Start a ${trialDays}-day free trial (card required, nothing charged if canceled before it ends), then ${priceLabel}, or use any paid Glitch plan.`
+      : `not active. Subscribe for ${priceLabel}, or use any paid Glitch plan.`;
+  const lines: string[] = [`**Glitch MCP:** ${status}`];
+  if (isTrialing) {
+    const endsAt = utcDate(trial.trial_ends_at);
+    if (trial.cancel_at_period_end === true) {
+      lines.push(`**Free trial:** canceled. Nothing will be charged, and access ends ${utcDate(trial.access_ends_at) || endsAt || "when the trial ends"}. Use glitch_resume_mcp_subscription to keep it.`);
+    } else {
+      const amount = typeof trial.first_charge_amount_usd === "number" ? `$${trial.first_charge_amount_usd}` : "the plan price";
+      lines.push(`**Free trial:** ends ${endsAt || "soon"}. First charge of ${amount} on ${utcDate(trial.first_charge_at) || endsAt || "the trial end date"} unless canceled before then (glitch_cancel_mcp_subscription).`);
+    }
+  } else if (!hasAccess && trial.available === false && str(trial.unavailable_reason) && str(trial.unavailable_reason) !== "already_has_access") {
+    lines.push("**Free trial:** not available for this account (one trial per customer), so billing starts when you subscribe.");
+  }
   if (hasAccess && str(mcp.active_plan_name)) {
     lines.push(mcp.access_source === "distribution_fee"
       ? "**Plan:** included with this game's $10 distribution fee"

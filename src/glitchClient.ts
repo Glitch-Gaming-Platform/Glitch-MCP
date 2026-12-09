@@ -304,6 +304,16 @@ export class GlitchClient {
     return this.http.get<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/billing`);
   }
 
+  /** Cancel the game's Glitch MCP plan. A free trial ends with no charge; a paid plan stops now. */
+  async cancelMcpSubscription(titleId: string): Promise<JsonObject> {
+    return this.http.post<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/billing/cancel`, { confirm: true });
+  }
+
+  /** Keep a canceled Glitch MCP free trial while it is still running. */
+  async resumeMcpSubscription(titleId: string): Promise<JsonObject> {
+    return this.http.post<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/billing/resume`, {});
+  }
+
   // --- Managed game website hosting ---
   async hostingDashboard(titleId: string): Promise<JsonObject> {
     return this.http.get<JsonObject>(`/titles/${segment(titleId)}/hosting`);

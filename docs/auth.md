@@ -232,7 +232,7 @@ The hosted service should return clear, structured errors:
 
 ```json
 {
-  "message": "Glitch MCP is $10/month per game, and every paid Glitch plan includes it. Subscribe for this game to unlock every MCP tool, including Glitch Agent runs.",
+  "message": "Glitch MCP is $10/month per game, with a 3-day free trial for new customers (card required, cancel anytime during the trial and you are not charged). Every paid Glitch plan (including the one-time $10 distribution fee) also includes it. Subscribe for this game to unlock every MCP tool, including Glitch Agent runs.",
   "code": "mcp_subscription_required",
   "billing_url": "https://www.glitch.fun/mcp/titles/title_123"
 }

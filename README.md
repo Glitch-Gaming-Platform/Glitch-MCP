@@ -121,7 +121,13 @@ Every paid plan on [glitch.fun/publishers/pricing](https://www.glitch.fun/publis
 also includes MCP access, and so does paying a game's one-time $10
 distribution fee.
 
+- New customers start with a **3-day free trial**. A card is required, nothing is
+  charged if you cancel before the trial ends, and the first $10 is charged when it
+  ends. One trial per customer.
 - Subscribe from the game's MCP page: `https://www.glitch.fun/mcp/titles/<title_id>`.
+- Cancel the trial or plan from the business account's subscribe page
+  (`https://www.glitch.fun/communities/<business_account_id>/subscribe`) or ask your AI
+  to call `glitch_cancel_mcp_subscription`.
 - `glitch_auth_status`, `glitch_get_billing_status` and token setup work without
   a plan, so your AI can tell you the price and send you the subscribe link.
 - Without a plan, other tools return `subscription_required` with that link.
@@ -391,7 +397,8 @@ The adapter exposes a guarded tool surface. Social primitives are discovered dyn
   line items. `glitch_sync_steam_financials` queues a refresh from Steam. `glitch_set_steam_financial_key` saves the
   title's Financial API key (verified with Steam, stored encrypted, never returned) and
   `glitch_remove_steam_financial_key` removes it; both need `confirm: true` and `titles:write`.
-- `glitch_get_billing_status`
+- `glitch_get_billing_status` (plan, free trial end and first charge dates, agent runs left),
+  `glitch_cancel_mcp_subscription` (needs `confirm: true`) and `glitch_resume_mcp_subscription`
 - `glitch_social_operation` supports TikTok `tiktok.hashtags` (connected Business Account, keyword + optional language), `tiktok.trending_hashtags` (connected TikTok Ads account), and `tiktok.hashtag_detail`. See [TikTok hashtag discovery](docs/tool-reference.md#tiktok-hashtag-discovery-via-mcp).
 - `glitch_start_game_setup` and `glitch_get_game_setup_plan` run a guided setup interview for social media, influencer campaigns, paid ads, analytics and website hosting (plus distribution through Glitch if chosen) and return a step-by-step plan built from the answers. Start it with `/mcp__glitch__glitch_guided_game_setup` in Claude Code, `/prompts:glitch_guided_game_setup` in Codex, `/glitch_guided_game_setup` in Cursor, `/guided_game_setup` in Gemini CLI, or by saying "Using the Glitch MCP, set up my game." See [guided game setup](docs/tool-reference.md#guided-game-setup).
 - `glitch_social_operation` supports tracking links: `tracking_links.create`, `tracking_links.list`, `tracking_links.get`, `tracking_links.update` and `tracking_links.report` create short links with UTM tags and report clicks, sources, devices and attributed installs, wishlists and website visits. See [tracking links](docs/tool-reference.md#tracking-links-via-mcp) and [fingerprinting and SKAN integration](docs/tool-reference.md#fingerprinting-and-skan-integration).

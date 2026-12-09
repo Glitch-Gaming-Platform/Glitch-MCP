@@ -226,6 +226,17 @@ runs used and left this month, and the subscribe link. Glitch MCP is $10/month
 per game, and every paid Glitch plan includes it. This tool works without a
 subscription so a developer can see the price and subscribe.
 
+New customers start the $10/month plan with a **3-day free trial**. A card is
+required to start it; nothing is charged if the trial is canceled before it
+ends, and the first $10 is charged when it ends. One trial per customer.
+`mcp_subscription.trial` reports it:
+
+- `available`: a free trial can be started for this game.
+- `is_trialing`, `trial_ends_at`, `first_charge_at`, `first_charge_amount_usd`
+  (dates are UTC ISO-8601).
+- `cancel_at_period_end` / `access_ends_at`: the trial was canceled; access
+  lasts until the trial ends and nothing is charged.
+
 Input:
 
 ```json
@@ -233,6 +244,28 @@ Input:
   "title_id": "title_123"
 }
 ```
+
+### glitch_cancel_mcp_subscription
+
+Cancels the game's Glitch MCP plan when the developer asks. During the free
+trial nothing is charged and access lasts until the trial ends. After the trial,
+a paid plan stops right away. Access that comes from a business plan or the
+distribution fee is managed on the business account's subscribe page. Needs
+`confirm: true` and a credential with `community:billing` held by a business
+account owner.
+
+```json
+{
+  "title_id": "title_123",
+  "confirm": true
+}
+```
+
+### glitch_resume_mcp_subscription
+
+Keeps a canceled free trial that has not ended yet; the first $10 charge then
+happens when the trial ends. A plan that already ended returns
+`trial_not_resumable` with the subscribe link. Needs `community:billing`.
 
 ### Game website hosting
 

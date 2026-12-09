@@ -572,8 +572,8 @@ const toolCommandPrompts: ToolCommandPrompt[] = [
   {
     name: "glitch_get_billing_status",
     title: "Glitch Get Billing Status",
-    description: "Check this game's Glitch MCP plan ($10/month per game, or included with any paid Glitch plan) and agent runs left.",
-    guidance: ["Use the selected title unless a title id is provided.", "Say whether Glitch MCP is active, which plan covers it, and how many Glitch Agent runs are left this month.", "If it is not active, give the $10/month price and the returned subscribe link."]
+    description: "Check this game's Glitch MCP plan ($10/month per game after a 3-day free trial, or included with any paid Glitch plan), trial dates and agent runs left.",
+    guidance: ["Use the selected title unless a title id is provided.", "Say whether Glitch MCP is active, which plan covers it, and how many Glitch Agent runs are left this month.", "If the game is on a free trial, give the trial end date and the first charge date, and say it can be canceled before then with no charge.", "If it is not active, give the $10/month price, mention the 3-day free trial when it is available, and share the returned subscribe link."]
   },
   {
     name: "glitch_get_social_capabilities",

@@ -34,6 +34,7 @@ import {
   presentAnalytics,
   presentArtifacts,
   presentBilling,
+  mcpTrialFrom,
   presentDistributionArtifact,
   presentDistributionOverview,
   presentDistributionPlatforms,
@@ -1445,19 +1446,64 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
     }
   ),
 
-  defineTool("glitch_get_billing_status", "Get Billing Status", "Check whether this game has Glitch MCP access. Glitch MCP is $10/month per game, and every paid Glitch plan includes it. Returns the active plan, monthly Glitch Agent runs left, and the subscribe link.", billingInput, true, async (client, input) => {
+  defineTool("glitch_get_billing_status", "Get Billing Status", "Check whether this game has Glitch MCP access. Glitch MCP is $10/month per game and starts with a 3-day free trial for new customers (card required; cancel before it ends and nothing is charged). Every paid Glitch plan includes it. Returns the active plan, the free trial status (trial end date, first charge date, whether it is canceled), monthly Glitch Agent runs left, and the subscribe link.", billingInput, true, async (client, input) => {
     const titleId = client.resolveTitleId(input.title_id);
     const data = await client.billingStatus(titleId);
+    const trial = mcpTrialFrom(data);
     return toolSuccess({
       title: "Glitch MCP plan",
       summary: data.has_access === true
-        ? "Glitch MCP is active for this game."
-        : "Glitch MCP needs a subscription for this game: $10/month per game, or any paid Glitch plan.",
+        ? (trial?.is_trialing === true ? "Glitch MCP is active for this game on a free trial." : "Glitch MCP is active for this game.")
+        : trial?.available === true
+          ? "Glitch MCP needs a subscription for this game: start a 3-day free trial, then $10/month per game, or use any paid Glitch plan."
+          : "Glitch MCP needs a subscription for this game: $10/month per game, or any paid Glitch plan.",
       data,
       bodyMarkdown: presentBilling(data),
       links: [{ name: "Subscribe to Glitch MCP ($10/month)", url: client.dashboardUrl("billing", { titleId }) }]
     });
   }),
+
+  defineTool(
+    "glitch_cancel_mcp_subscription",
+    "Cancel Glitch MCP Subscription",
+    "Cancel this game's Glitch MCP plan when the developer asks you to. During the 3-day free trial: nothing is charged, and MCP access continues until the trial ends. After the trial (a paid plan): the plan stops right away and access ends now. Plans that come from a business plan or the distribution fee are managed on the business account's subscribe page and are not canceled here. Call glitch_get_billing_status first, tell the developer exactly which of these will happen, and only then call this with confirm=true. Needs an MCP credential with community:billing held by a business account owner.",
+    z.object({
+      ...optionalTitleShape,
+      confirm: z.boolean().default(false).describe("Must be true. The developer asked to cancel and was told what happens to access and billing.")
+    }),
+    false,
+    async (client, input) => {
+      requireConfirmation(input.confirm, "Canceling the Glitch MCP subscription");
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.cancelMcpSubscription(titleId);
+      const cancellation = (data.cancellation && typeof data.cancellation === "object" && !Array.isArray(data.cancellation) ? data.cancellation : {}) as JsonObject;
+      const message = typeof cancellation.message === "string" ? cancellation.message : "The Glitch MCP subscription was canceled.";
+      return toolSuccess({
+        title: cancellation.mode === "trial_end" ? "Glitch MCP free trial canceled" : "Glitch MCP subscription canceled",
+        summary: message,
+        data,
+        links: [{ name: "Glitch MCP plan", url: client.dashboardUrl("billing", { titleId }) }]
+      });
+    }
+  ),
+
+  defineTool(
+    "glitch_resume_mcp_subscription",
+    "Keep Glitch MCP Subscription",
+    "Undo a Glitch MCP free trial cancellation while the trial is still running, when the developer asks to keep the plan. The first $10 charge then happens when the trial ends. A plan that already ended cannot be resumed: subscribe again from the game's MCP page. Needs an MCP credential with community:billing held by a business account owner.",
+    billingInput,
+    false,
+    async (client, input) => {
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.resumeMcpSubscription(titleId);
+      return toolSuccess({
+        title: "Glitch MCP free trial continues",
+        summary: typeof data.message === "string" ? data.message : "Your trial continues. The first charge happens when the trial ends.",
+        data,
+        links: [{ name: "Glitch MCP plan", url: client.dashboardUrl("billing", { titleId }) }]
+      });
+    }
+  ),
 
   defineTool(
     "glitch_get_social_capabilities",

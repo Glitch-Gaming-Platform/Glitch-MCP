@@ -50,6 +50,8 @@ describe("Glitch MCP tools", () => {
       "glitch_set_game_images",
       "glitch_upload_game_media",
       "glitch_get_billing_status",
+      "glitch_cancel_mcp_subscription",
+      "glitch_resume_mcp_subscription",
       "glitch_get_social_capabilities",
       "glitch_start_game_setup",
       "glitch_get_game_setup_plan",
@@ -386,6 +388,94 @@ describe("Glitch MCP tools", () => {
       name: "Subscribe to Glitch MCP ($10/month)",
       uri: expect.stringMatching(/\/mcp\/titles\/title_default$/)
     }));
+  });
+
+  it("offers the 3-day free trial from glitch_get_billing_status when the game can start one", async () => {
+    const mock = createFetchMock(() => jsonResponse({ data: {
+      title_id: "title_default",
+      has_access: false,
+      agents: [],
+      mcp_subscription: {
+        has_access: false,
+        status: "subscription_required",
+        plan: { key: "basic_10", name: "Glitch MCP", monthly_usd: 10, price_label: "$10/month per game", trial_days: 3 },
+        trial: { available: true, trial_days: 3, is_trialing: false, card_required: true }
+      }
+    } }));
+    const client = new GlitchClient(config, mock.fetch);
+    const result = await callTool("glitch_get_billing_status", client, {});
+    const text = result.content.map((item) => ("text" in item ? item.text : "")).join("\n");
+
+    expect(text).toContain("start a 3-day free trial, then $10/month per game");
+    expect(text).toContain("Start a 3-day free trial (card required, nothing charged if canceled before it ends), then $10/month per game");
+    expect(text).not.toMatch(/\$0\.\d/);
+  });
+
+  it("shows the trial end and first charge dates in UTC while the game is on a free trial", async () => {
+    const mock = createFetchMock(() => jsonResponse({ data: {
+      title_id: "title_default",
+      has_access: true,
+      agents: [],
+      mcp_subscription: {
+        has_access: true,
+        status: "trialing",
+        active_plan_name: "Glitch MCP",
+        plan: { key: "basic_10", price_label: "$10/month per game" },
+        trial: {
+          available: false,
+          is_trialing: true,
+          trial_ends_at: "2026-12-12T15:00:00Z",
+          first_charge_at: "2026-12-12T15:00:00Z",
+          first_charge_amount_usd: 10,
+          cancel_at_period_end: false
+        }
+      }
+    } }));
+    const client = new GlitchClient(config, mock.fetch);
+    const result = await callTool("glitch_get_billing_status", client, {});
+    const text = result.content.map((item) => ("text" in item ? item.text : "")).join("\n");
+
+    expect(text).toContain("Glitch MCP is active for this game on a free trial.");
+    expect(text).toContain("**Free trial:** ends 2026-12-12 15:00 UTC. First charge of $10 on 2026-12-12 15:00 UTC unless canceled before then");
+  });
+
+  it("cancels the Glitch MCP plan only after confirmation and reports what happens to the trial", async () => {
+    const mock = createFetchMock(() => jsonResponse({ data: {
+      cancellation: {
+        mode: "trial_end",
+        message: "Your free trial is canceled. You will not be charged, and MCP access continues until the trial ends.",
+        access_ends_at: "2026-12-12T15:00:00Z"
+      },
+      trial: { is_trialing: true, cancel_at_period_end: true, can_resume: true }
+    } }));
+    const client = new GlitchClient(config, mock.fetch);
+
+    await expect(callTool("glitch_cancel_mcp_subscription", client, {})).rejects.toThrow(/confirm=true/);
+    expect(mock.requests).toHaveLength(0);
+
+    const result = await callTool("glitch_cancel_mcp_subscription", client, { confirm: true });
+    const text = result.content.map((item) => ("text" in item ? item.text : "")).join("\n");
+
+    expect(mock.requests[0]?.url).toBe("https://mcp.example.test/mcp/v1/titles/title_default/billing/cancel");
+    expect(mock.requests[0]?.init?.method).toBe("POST");
+    expect(JSON.parse(String(mock.requests[0]?.init?.body))).toEqual({ confirm: true });
+    expect(text).toContain("Glitch MCP free trial canceled");
+    expect(text).toContain("You will not be charged");
+  });
+
+  it("keeps a canceled free trial with glitch_resume_mcp_subscription", async () => {
+    const mock = createFetchMock(() => jsonResponse({ data: {
+      message: "Your trial continues. The first charge happens when the trial ends.",
+      trial: { is_trialing: true, cancel_at_period_end: false }
+    } }));
+    const client = new GlitchClient(config, mock.fetch);
+
+    const result = await callTool("glitch_resume_mcp_subscription", client, {});
+    const text = result.content.map((item) => ("text" in item ? item.text : "")).join("\n");
+
+    expect(mock.requests[0]?.url).toBe("https://mcp.example.test/mcp/v1/titles/title_default/billing/resume");
+    expect(mock.requests[0]?.init?.method).toBe("POST");
+    expect(text).toContain("Your trial continues. The first charge happens when the trial ends.");
   });
 
   it("returns the $10/month Glitch MCP subscribe link when a tool is payment blocked", async () => {
