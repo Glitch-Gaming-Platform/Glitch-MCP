@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.14.0 — December 9, 2026
+
+- Glitch MCP 3-day free trial (card required, one per customer, then $10/month):
+  `glitch_get_billing_status` reports whether a trial is available, the trial end and
+  first charge dates (UTC), and whether a trial was canceled. New
+  `glitch_cancel_mcp_subscription` (needs `confirm: true`; a trial ends with no charge,
+  a paid plan stops now) and `glitch_resume_mcp_subscription` (keep a canceled trial
+  before it ends). Both need the `community:billing` scope.
+- Steam financial key: new `glitch_set_steam_financial_key` and
+  `glitch_remove_steam_financial_key` (both need `confirm: true`; the key is never
+  returned), plus docs for the `daily_history` report and `history.collection` status.
+- Bundled integration guides document retry-safe event ingestion: per-event `eid` and
+  `seq`, `session_id`, `previous_step_key`, the per-event bulk response, batch and
+  payload limits, `sendBeacon` bodies, 429 with Retry-After, token error codes and
+  `heartbeat_id` on installs.
+
 ## 0.13.1 — December 8, 2026
 
 - Guided game setup now covers analytics: tool, prompt and server instruction text say
