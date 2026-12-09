@@ -3519,6 +3519,7 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
       build_type: z.enum(["production", "demo", "playtest"]).optional(),
       device_id: z.string().max(255).optional(),
       session_id: z.string().max(255).optional().describe("Reuse across heartbeats of one play session."),
+      heartbeat_id: z.string().min(1).max(100).optional().describe("New id per heartbeat; resend the same id when retrying that call. A repeat returns duplicate: true and is not counted again."),
       user_name: z.string().max(255).optional(),
       referral_source: z.enum(["social_media", "advertising", "influencer", "newsletter", "word_of_mouth", "other"]).optional(),
       fingerprint_components: z.record(z.string(), z.unknown()).optional().describe("Optional device/os/display/hardware/environment/identifiers/desktop_data objects.")
@@ -3536,6 +3537,7 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
         build_type: input.build_type,
         device_id: input.device_id,
         session_id: input.session_id,
+        heartbeat_id: input.heartbeat_id,
         user_name: input.user_name,
         referral_source: input.referral_source,
         fingerprint_components: input.fingerprint_components as JsonObject | undefined

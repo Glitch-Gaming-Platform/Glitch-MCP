@@ -24,6 +24,7 @@ describe("glitch_create_install", () => {
       build_type: "playtest",
       device_id: "dev-1",
       session_id: "session-1",
+      heartbeat_id: "hb-1",
       referral_source: "influencer",
       fingerprint_components: { os: { name: "macOS" } }
     });
@@ -42,6 +43,7 @@ describe("glitch_create_install", () => {
       build_type: "playtest",
       device_id: "dev-1",
       session_id: "session-1",
+      heartbeat_id: "hb-1",
       referral_source: "influencer",
       fingerprint_components: { os: { name: "macOS" } }
     });

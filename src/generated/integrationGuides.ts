@@ -2699,8 +2699,8 @@ var buildTechnicalLlmDoc = (titleId, context = {}) => {
 			[
 				"POST",
 				`/titles/${t}/events/bulk`,
-				"Body: `events` array required, 1-100 items; each item has the same event fields, including optional labels/descriptions.",
-				"`{ message: string }`, e.g. \"3 events recorded successfully.\""
+				"Body: `events` array required, 1-100 items (max 1 MiB); each item has the same event fields, including optional labels/descriptions and the retry fields `eid`, `session_id`, `seq`.",
+				"`{ message, accepted, duplicates, rejected, queued, results[] }` with one `{ index, eid, status: accepted|duplicate|rejected|retry, reason? }` per event, e.g. message \"3 events recorded successfully.\""
 			]
 		]),
 		"\n## Exact Technical Response Schemas",
@@ -4645,6 +4645,12 @@ var gameInstallRequestFields = [
 		"Stable id for this gameplay session. Reuse it for all 30-second heartbeats in the session."
 	],
 	[
+		"heartbeat_id",
+		"string max 100",
+		false,
+		"Recommended. New random id for each install/heartbeat call; resend the same id when retrying that call. A heartbeat id already recorded for this install returns `duplicate: true` and adds no second retention row, so retries never double-count playtime."
+	],
+	[
 		"device_id",
 		"string max 255",
 		false,
@@ -4885,12 +4891,101 @@ var gameEventResponseFields = [
 	[
 		"event_timestamp",
 		"date-time|null",
-		"Client event time or server time."
+		"When the event happened on the device. Send it on every event; if omitted the server uses the time the event arrived."
+	],
+	[
+		"eid",
+		"string max 100|null",
+		"Client-generated unique event id (a UUID is best). A resent `eid` for the same install is stored once and confirmed as a duplicate."
+	],
+	[
+		"session_id",
+		"string max 255|null",
+		"Client gameplay session the event belongs to."
+	],
+	[
+		"seq",
+		"integer >= 0|null",
+		"Per-session sequence number, increasing by event. Reports order a session's events by `seq`, so late or out-of-order batches still count in sequence."
+	],
+	[
+		"received_at",
+		"date-time|null",
+		"Read-only. When the server first accepted the event."
 	],
 	[
 		"created_at / updated_at",
 		"date-time",
 		"Record timestamps."
+	]
+];
+var bulkEventsResponseFields = [
+	[
+		"message",
+		"string",
+		"Example: `3 events recorded successfully.` (counts accepted events)."
+	],
+	[
+		"accepted",
+		"integer",
+		"Events stored (or queued for storage) by this request."
+	],
+	[
+		"duplicates",
+		"integer",
+		"Events whose `eid` was already stored. Nothing new was written for them."
+	],
+	[
+		"rejected",
+		"integer",
+		"Events that can never be stored as sent."
+	],
+	[
+		"queued",
+		"boolean",
+		"True when the database was slow and the accepted events were queued for storage (HTTP 202). Treat them as delivered."
+	],
+	[
+		"results",
+		"BulkEventResult[]",
+		"One entry per input event, in input order."
+	]
+];
+var bulkEventResultFields = [
+	[
+		"index",
+		"integer",
+		"Position of the event in the request `events` array."
+	],
+	[
+		"eid",
+		"string|null",
+		"The event `eid` echoed back, when sent."
+	],
+	[
+		"status",
+		"enum: accepted|duplicate|rejected|retry",
+		"`accepted` and `duplicate`: delivered, delete it locally. `rejected`: will never be accepted, delete it and log `reason`. `retry`: not stored, keep it and resend later."
+	],
+	[
+		"id",
+		"uuid string",
+		"On `accepted`. The GameEvent id (also for queued events, which are written with this id)."
+	],
+	[
+		"reason",
+		"enum: validation_failed|unknown_install|invalid_event|storage_unavailable",
+		"On `rejected` and `retry`."
+	],
+	[
+		"message",
+		"string",
+		"On `rejected`. Human-readable reason."
+	],
+	[
+		"errors",
+		"object",
+		"On `validation_failed`. Field name to list of messages."
 	]
 ];
 var gamePurchaseResponseFields = [
@@ -5895,6 +5990,11 @@ var buildInstallationDoc = (titleId, context = {}) => [
 	"2. POST `/titles/{title_id}/installs` with `user_install_id` plus any known platform/version/device fields. Include `game_build_id` only when you have the exact Glitch build UUID.",
 	"3. Store response `data.id` as `install_id` / `game_install_id`.",
 	"4. Reuse the same `user_install_id` on each launch and heartbeat. Do not create a new id each boot.",
+	"5. Send a fresh `heartbeat_id` with each call and keep it when retrying that call after a timeout or network error.",
+	"\n## Retries and Concurrent Launches",
+	"- Calls for the same `user_install_id` are serialized per title, so parallel first launches (or a retry that overlaps the original call) always resolve to one install with the same `data.id`.",
+	"- With a `heartbeat_id`, a retried call is acknowledged as `200 { data: GameInstall, duplicate: true }` and writes nothing new. Treat any 200 as confirmed and stop resending that call.",
+	"- Without a `heartbeat_id`, every call to an existing install writes a retention row, so a retried call counts twice.",
 	"\n## Endpoint",
 	endpointMatrix([
 		[
@@ -5902,7 +6002,7 @@ var buildInstallationDoc = (titleId, context = {}) => [
 			`/titles/${titleId}/installs`,
 			"Title token or admin JWT.",
 			"Body fields listed below.",
-			"One `GameInstall` resource wrapped by Laravel JSON resource as `{ data: GameInstall }`."
+			"One `GameInstall` resource wrapped by Laravel JSON resource as `{ data: GameInstall }`. A resent `heartbeat_id` returns `{ data: GameInstall, duplicate: true }`."
 		],
 		[
 			"POST",
@@ -6005,7 +6105,8 @@ var buildInstallationDoc = (titleId, context = {}) => [
     "game_version": "1.2.3",
     "build_type": "production",
     "referral_source": "advertising",
-    "session_id": "game-session-uuid"
+    "session_id": "game-session-uuid",
+    "heartbeat_id": "heartbeat-uuid"
   }'`),
 	"\n## SDK Methods",
 	"`Glitch.api.Titles.createInstall(titleId, data)`, `Glitch.api.Titles.validateInstall(titleId, installId)`, `Glitch.api.Titles.listInstalls(titleId, params)`, `Glitch.api.Titles.viewInstall(titleId, installId)`.",
@@ -6024,6 +6125,7 @@ var buildRetentionDoc = (titleId, context = {}) => [
 	"- On exit, optionally send one final install heartbeat before shutdown/quit so the last session duration is not truncated.",
 	"- If `user_install_id` already exists for the title, backend updates allowed install fields and writes a `GameRetention` heartbeat row.",
 	"- If `session_id` is supplied, all heartbeats with that id belong to the same gameplay session. If omitted, backend reuses the recent session id if the last heartbeat is within about 5 minutes, otherwise it creates a new session id.",
+	"- Send a new `heartbeat_id` with every heartbeat and reuse it only when retrying that same heartbeat. Every retention row counts toward playtime, so a retry without one is counted twice; a retry with one returns `duplicate: true` and is not stored again.",
 	"- Backend idle detection may mark heartbeats idle when recent user activity signals are missing.",
 	"\n## Runtime Endpoint",
 	endpointMatrix([
@@ -6031,8 +6133,8 @@ var buildRetentionDoc = (titleId, context = {}) => [
 			"POST",
 			`/titles/${titleId}/installs`,
 			"Title token or admin JWT.",
-			"Same fields as install create. Send same `user_install_id`; include stable `session_id` for the active play session.",
-			"One `GameInstall`; heartbeat row is created internally."
+			"Same fields as install create. Send same `user_install_id`; include stable `session_id` for the active play session and a new `heartbeat_id` per heartbeat.",
+			"One `GameInstall`; heartbeat row is created internally. `duplicate: true` when the `heartbeat_id` was already recorded."
 		],
 		[
 			"GET",
@@ -6100,24 +6202,39 @@ const userInstallId = loadOrCreateStableLocalId();
 const sessionId = crypto.randomUUID();
 
 async function sendInstallHeartbeat() {
-  const response = await fetch('${API_BASE}/titles/' + titleId + '/installs', {
-    method: 'POST',
-    headers: {
-      Authorization: 'Bearer ' + titleToken,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      user_install_id: userInstallId,
-      platform: 'steam',
-      device_type: 'Windows PC',
-      operating_system: 'Windows 11',
-      game_version: '1.2.3',
-      build_type: 'production',
-      session_id: sessionId
-    })
+  // One id per heartbeat, kept across retries of that heartbeat.
+  const body = JSON.stringify({
+    user_install_id: userInstallId,
+    platform: 'steam',
+    device_type: 'Windows PC',
+    operating_system: 'Windows 11',
+    game_version: '1.2.3',
+    build_type: 'production',
+    session_id: sessionId,
+    heartbeat_id: crypto.randomUUID()
   });
-  const json = await response.json();
-  saveInstallId(json.data.id);
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const response = await fetch('${API_BASE}/titles/' + titleId + '/installs', {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer ' + titleToken,
+          'Content-Type': 'application/json'
+        },
+        body
+      });
+      if (response.ok) {
+        const json = await response.json(); // json.duplicate === true on a resend
+        saveInstallId(json.data.id);
+        return;
+      }
+      if (response.status < 500 && response.status !== 429) return;
+    } catch (e) {
+      // network error: retry with the same body
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000 * (attempt + 1)));
+  }
 }
 
 await sendInstallHeartbeat();
@@ -6127,6 +6244,7 @@ setInterval(() => {
 	"\n## Do NOT",
 	"- Do NOT send heartbeat calls while the game is paused/backgrounded unless you deliberately want idle/invalid playtime signals.",
 	"- Do NOT rotate `session_id` every heartbeat. Rotate it per gameplay session.",
+	"- Do NOT generate a new `heartbeat_id` when retrying a heartbeat, and do NOT reuse one across different heartbeats; either breaks playtime counts.",
 	"- Do NOT add a placeholder `game_build_id`. Omit it when the runtime did not receive an exact Glitch `build_id`.",
 	"- Do NOT confuse website analytics `session_id` with game retention `session_id` unless you intentionally bridge them."
 ].join("\n");
@@ -6145,15 +6263,15 @@ var buildEventsDoc = (titleId, context = {}) => [
 			"POST",
 			`/titles/${titleId}/events`,
 			"Title token or admin JWT.",
-			"`game_install_id` uuid required; `step_key` string max 100 required; `action_key` string max 100 required; `step_label` string max 255 optional; `step_description` string max 2000 optional; `event_label` string max 255 optional; `event_description` string max 2000 optional; `previous_step_key` string max 100 optional; `metadata` object optional; `event_timestamp` date-time optional.",
-			"One `GameEvent` resource."
+			"`game_install_id` uuid required; `step_key` string max 100 required; `action_key` string max 100 required; `step_label` string max 255 optional; `step_description` string max 2000 optional; `event_label` string max 255 optional; `event_description` string max 2000 optional; `previous_step_key` string max 100 optional; `metadata` object optional; `event_timestamp` date-time optional; `eid` string max 100 optional (recommended); `session_id` string max 255 optional; `seq` integer >= 0 optional.",
+			"`201 { data: GameEvent }`. A resent `eid` returns `200 { data: GameEvent, duplicate: true }`."
 		],
 		[
 			"POST",
 			`/titles/${titleId}/events/bulk`,
-			"Title token or admin JWT.",
-			"`events` array required, 1-100 items; each item has same single-event fields.",
-			"`201 { message: string }`."
+			"Title token or admin JWT. sendBeacon: `title_token` body field.",
+			"`events` array required, 1-100 items, body at most 1 MiB; each item has the same single-event fields. `application/json` or `text/plain` (JSON text).",
+			"`201`/`200`/`202` Bulk create events response with one `results` entry per event. See Reliable Delivery."
 		],
 		[
 			"GET",
@@ -6206,11 +6324,8 @@ var buildEventsDoc = (titleId, context = {}) => [
 		]
 	]),
 	schemaSection("GameEvent", gameEventResponseFields),
-	schemaSection("Bulk create events response", [[
-		"message",
-		"string",
-		"Example: `3 events recorded successfully.`"
-	]]),
+	schemaSection("Bulk create events response", bulkEventsResponseFields),
+	schemaSection("BulkEventResult", bulkEventResultFields),
 	schemaSection("GameFunnel", gameFunnelFields),
 	schemaSection("GameFunnelStep", gameFunnelStepFields),
 	schemaSection("GameFunnelReport", gameFunnelReportFields),
@@ -6240,14 +6355,34 @@ var buildEventsDoc = (titleId, context = {}) => [
       "action_key": "start_tutorial",
       "event_label": "Tutorial Started",
       "event_description": "The player began the tutorial.",
-      "event_timestamp": "2026-07-05T18:25:00Z"
+      "event_timestamp": "2026-07-05T18:25:00.120Z",
+      "eid": "6f1c2a9e-7d4b-4c8e-9a51-2b7e0c3d9f10",
+      "session_id": "SESSION_UUID",
+      "seq": 1
     },
     {
       "game_install_id": "INSTALL_UUID_FROM_CREATE_INSTALL",
       "step_key": "onboarding",
       "action_key": "complete_tutorial",
-      "metadata": { "score": 1000 }
+      "previous_step_key": "onboarding",
+      "metadata": { "score": 1000 },
+      "event_timestamp": "2026-07-05T18:27:03.480Z",
+      "eid": "b0d4e8f2-1a3c-4e5f-8b9d-0c1e2f3a4b5c",
+      "session_id": "SESSION_UUID",
+      "seq": 2
     }
+  ]
+}`),
+	code("json", `{
+  "message": "1 events recorded successfully.",
+  "accepted": 1,
+  "duplicates": 1,
+  "rejected": 1,
+  "queued": false,
+  "results": [
+    { "index": 0, "eid": "6f1c2a9e-7d4b-4c8e-9a51-2b7e0c3d9f10", "status": "duplicate" },
+    { "index": 1, "eid": "b0d4e8f2-1a3c-4e5f-8b9d-0c1e2f3a4b5c", "status": "accepted", "id": "GAME_EVENT_UUID" },
+    { "index": 2, "eid": "c2a1...", "status": "rejected", "reason": "validation_failed", "message": "The event failed validation.", "errors": { "action_key": ["The action key field is required."] } }
   ]
 }`),
 	code("json", `{
@@ -6272,8 +6407,85 @@ var buildEventsDoc = (titleId, context = {}) => [
 	"\n## Linking Steps (previous_step_key)",
 	"- Optionally send `previous_step_key` on each event set to the last `step_key` the player was on. This links steps exactly and makes transition/flow-map reporting faster and independent of timestamp quality.",
 	"- If you omit it, the server derives it on ingest from the install's most recent prior event, and legacy rows can be backfilled with the `game-events:backfill-previous-step` artisan command. Either way funnels keep working.",
+	"\n## Reliable Delivery (retries, duplicates, ordering)",
+	"- Give every event a unique `eid` (a UUID) when it is created, and keep it with the event until the server confirms it. Resending the same `eid` is always safe: it is stored once per install, even when two resends race.",
+	"- Send `session_id` and a per-session `seq` (0 or 1, then +1 per event) and the device `event_timestamp` on every event. Reports order a session's steps by `seq`, so a step whose earlier step arrives late (offline queue, retry, keepalive) still counts in order.",
+	"- Bulk results are per event. One invalid event no longer fails the batch: the others are stored and the bad one comes back `rejected`.",
+	"- After a response, delete events whose result is `accepted` or `duplicate`, delete and log `rejected` ones, and keep `retry` ones.",
+	table([
+		"status",
+		"route",
+		"meaning",
+		"client action"
+	], [
+		[
+			"201",
+			"Bulk or single",
+			"At least one event stored.",
+			"Delete accepted/duplicate events; drop rejected ones."
+		],
+		[
+			"200",
+			"Bulk or single",
+			"Nothing new: every valid event was a duplicate (`duplicate: true` on the single route).",
+			"Delete them; they are stored."
+		],
+		[
+			"202",
+			"Bulk or single",
+			"`queued: true`. The database was slow; accepted events are queued and written with retries.",
+			"Treat accepted events as delivered."
+		],
+		[
+			"400",
+			"Bulk or single",
+			"`error_code: malformed_json`. The body is not JSON.",
+			"Fix the sender; do not resend as is."
+		],
+		[
+			"401",
+			"Bulk or single",
+			"`error_code`: `title_token_expired`, `title_token_revoked`, `invalid_token` or `missing_credentials`.",
+			"Keep the events; stop retrying until the build has a valid token."
+		],
+		[
+			"413",
+			"Bulk or single",
+			"`error_code`: `batch_too_large` (more than 100 events, see `max_events`) or `payload_too_large` (body over 1 MiB, see `max_bytes`). Nothing stored.",
+			"Split the batch and resend."
+		],
+		[
+			"422",
+			"Bulk",
+			"`error_code: malformed_request` (no `events` array), or every event was rejected (`results` says why).",
+			"Do not resend rejected events."
+		],
+		[
+			"422",
+			"Single",
+			"The event is invalid (`errors`) or the install is not in this title.",
+			"Do not resend."
+		],
+		[
+			"429",
+			"Bulk or single",
+			"`error_code: rate_limited`, `Retry-After` header. Nothing stored.",
+			"Keep everything; resend after `Retry-After` seconds."
+		],
+		[
+			"503",
+			"Bulk or single",
+			"`error_code: storage_unavailable`, `Retry-After` header. Nothing stored; bulk `results` mark events `retry` or `rejected`.",
+			"Keep retry events; resend after `Retry-After` seconds."
+		]
+	]),
+	"- Limits: 100 events per bulk request and 1 MiB per request body. Rate limit: 120 requests per minute per install per title (or per IP when no install id is in the body), and 3000 per minute per IP per title.",
+	"- Close-time sends: `navigator.sendBeacon` cannot set headers, so send the JSON as `text/plain` with the title token in a top-level `title_token` field: `navigator.sendBeacon(url, JSON.stringify({ title_token, events }))`. `fetch(url, { keepalive: true })` with the normal `Authorization` header also works. Both are accepted on both event routes, and the `eid` makes a beacon that also went out by fetch harmless. A beacon cannot read the response, so keep those events and resend them on next launch; duplicates are confirmed, not stored twice.",
+	"- Events without `eid` are still accepted (older builds), but a resend of one is stored again.",
 	"\n## Do NOT",
 	"- Do NOT omit `action_key`; the visible page has a minimal snippet, but backend validation requires both `step_key` and `action_key`.",
+	"- Do NOT reuse an `eid` for a different event, and do NOT generate a new `eid` when resending the same event.",
+	"- Do NOT resend events whose result was `rejected`; fix the sender instead.",
 	"- Do NOT send display labels as keys. Use stable machine keys and send optional labels/descriptions in their dedicated fields.",
 	"- Do NOT create funnels from `action_key` values. Funnel `steps` are ordered `step_key` values.",
 	"- Do NOT put player PII in event metadata or in `previous_step_key`."
@@ -6948,8 +7160,8 @@ var buildAllDoc = (titleId, context = {}) => [
 			"POST",
 			`/titles/${titleId}/events/bulk`,
 			"Title token or admin JWT.",
-			"`events` array 1-100.",
-			"`201 { message }`."
+			"`events` array 1-100 (each with `eid`, `session_id`, `seq`), body max 1 MiB.",
+			"`201 { message, accepted, duplicates, rejected, queued, results[] }`."
 		],
 		[
 			"POST",
