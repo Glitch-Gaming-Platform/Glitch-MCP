@@ -6697,73 +6697,94 @@ string steamId = SteamUser.GetSteamID().m_SteamID.ToString();
 	].join("\n");
 };
 var buildSkanDoc = (titleId, context = {}) => [
-	header(titleId, "SKAdNetwork and AdAttributionKit", "Configure iOS SKAN/AdAttributionKit postback copying and conversion value updates so privacy-preserving iOS attribution can be connected to Glitch reports.", "- SKAN is configured in the iOS app and Apple/Xcode tooling. This page does not expose a Glitch runtime POST route for SKAN conversion values.", context),
+	header(titleId, "AdAttributionKit (SKAN) postback copies and conversion values", "Make an iOS game send copies of its winning AdAttributionKit postbacks to Glitch and set conversion values that describe how valuable each attributed player is.", "- Glitch receives AdAttributionKit winning postback copies at `https://glitch.fun/.well-known/appattribution/report-attribution/`. Conversion values are set on the device with Apple's AdAttributionKit framework; there is no Glitch API call for them.", context),
 	"## Scope",
-	"- Add AdAttributionKit configuration to the app Info.plist.",
-	"- Update conversion values as users complete valuable actions.",
-	"- Test winning and non-winning postbacks before release.",
-	"- Use conversion values consistently so Glitch/ad reports can interpret acquisition quality.",
-	"\n## Info.plist Snippet",
+	"- iOS/iPadOS 17.4+ (AdAttributionKit). The `PostbackUpdate` API needs iOS 18+.",
+	"- Add the postback copy endpoint to the app's Info.plist.",
+	"- Update the conversion value at first launch (this starts the conversion window), then as the player completes valuable actions.",
+	"- Keep one documented mapping of conversion values for the whole campaign.",
+	"\n## Info.plist",
+	"In Xcode: target > Info > add key `AdAttributionKit` > choose `AdAttributionKit - Postback Copy URL` (String) and set it to exactly `https://glitch.fun`. The source looks like this:",
 	code("xml", `<key>AdAttributionKit</key>
 <dict>
     <key>AttributionCopyEndpoint</key>
     <string>https://glitch.fun</string>
-    <key>EligibleForAdAttributionKitReengagementPostbackCopies</key>
-    <true/>
 </dict>`),
+	"- Apple uses only the registrable domain of this URL and ignores subdomains, so `https://api.glitch.fun` or `https://www.glitch.fun` also post to `glitch.fun`. Use `https://glitch.fun`.",
+	"- Optional re-engagement copies: in the same `AdAttributionKit` dictionary add `AdAttributionKit - Opt in for Reengagement Postback Copies` (Boolean, YES) through the Xcode Info pane, and let Xcode write the raw key.",
+	"- Glitch does not receive SKAdNetwork postback copies. Do NOT set `NSAdvertisingAttributionReportEndpoint` to glitch.fun; that key belongs to the developer's own server or ad network.",
 	"\n## Conversion Value Guidance",
 	fieldList([
 		[
 			"fine conversion value",
 			"integer 0-63",
 			true,
-			"Represents action quality/value. Example ranges: 0-10 basic engagement, 11-30 medium engagement, 31-63 high-value actions."
+			"Represents player value. Example mapping: 0 first launch, 1-10 tutorial and early engagement, 11-30 sessions and level progress, 31-63 purchases and subscriptions."
 		],
 		[
-			"coarse value",
+			"coarseConversionValue",
 			"enum: low|medium|high",
 			false,
-			"Use when privacy thresholds limit fine values."
+			"Sent instead of the fine value when Apple's crowd anonymity tier hides fine values. Keep it consistent with the fine value."
 		],
 		[
 			"lockPostback",
 			"boolean",
-			false,
-			"Locks the current postback window when no later value changes are expected."
+			true,
+			"true ends the current conversion window early so the postback is sent sooner. Lock only when no more valuable actions are expected in this window."
 		],
 		[
 			"conversionTypes",
-			"array",
+			"[install, reengagement]",
 			false,
-			"iOS 18+ conversion types such as install and reengagement."
+			"iOS 18+ PostbackUpdate only: which postback types the update applies to. Omit to update both."
 		]
 	]),
 	"\n## Swift Example",
 	code("swift", `import AdAttributionKit
 
-Postback.updateConversionValue(24)
+enum GlitchAttribution {
+    /// Call once at first launch. Starting the conversion window requires one update.
+    static func start() {
+        update(fine: 0, coarse: .low)
+    }
 
-Postback.updateConversionValue(
-    fineValue: 45,
-    coarseValue: .high,
-    lockPostback: false
-)
+    /// Call after a valuable action.
+    static func update(fine: Int, coarse: CoarseConversionValue, lock: Bool = false) {
+        Task {
+            do {
+                if #available(iOS 18.0, *) {
+                    let update = PostbackUpdate(
+                        fineConversionValue: fine,
+                        lockPostback: lock,
+                        coarseConversionValue: coarse
+                    )
+                    try await Postback.updateConversionValue(update)
+                } else if #available(iOS 17.4, *) {
+                    try await Postback.updateConversionValue(fine, coarseConversionValue: coarse, lockPostback: lock)
+                }
+            } catch {
+                // Thrown when the install was not attributed to an ad or the window has ended. Safe to ignore.
+            }
+        }
+    }
+}
 
-let update = PostbackUpdate(
-    fineConversionValue: 30,
-    lockPostback: true,
-    conversionTypes: [.install, .reengagement]
-)
-Postback.updateConversionValue(update)`),
+// Examples
+GlitchAttribution.start()                              // first launch
+GlitchAttribution.update(fine: 12, coarse: .medium)    // finished the tutorial
+GlitchAttribution.update(fine: 48, coarse: .high)      // first purchase`),
 	"\n## Testing Checklist",
-	"- Enable Developer Mode in iOS Settings -> Privacy & Security -> Developer Mode.",
-	"- Use Xcode developer settings to generate test postbacks.",
-	"- Test both winning and non-winning postbacks.",
-	"- Confirm the Glitch dashboard/reporting path receives and groups postback data as expected.",
+	"- iOS 18+: enable Developer Mode (Settings > Privacy & Security > Developer Mode), then Settings > Developer > Ad Attribution Testing > turn on AdAttributionKit Developer Mode. Postbacks then arrive in 5-10 minutes instead of 24-48 hours. Developer Mode turns itself off after two weeks.",
+	"- Settings > Developer > Ad Attribution Testing > Development Postbacks: enter the app's bundle identifier to create development postbacks without a real ad. Works for Xcode, ad-hoc and TestFlight builds.",
+	"- Earlier than iOS 18: use Apple's AdAttributionKit testing profile instead.",
+	"- Test with a production Apple ID; AdAttributionKit does not support sandbox Apple IDs.",
+	"- Glitch stores every postback copy it receives and checks Apple's signature. Per-game SKAN reports are not in the Glitch dashboard yet, so confirm delivery from the device's development postbacks rather than a Glitch report.",
 	"\n## Do NOT",
-	"- Do NOT send user-level PII in SKAN; it is privacy-preserving aggregate attribution.",
-	"- Do NOT change conversion value meanings mid-campaign without documenting the mapping.",
-	"- Do NOT assume iOS 14, iOS 16, and iOS 18 feature sets are identical."
+	"- Do NOT put user ids, emails or other personal data in conversion values; SKAN is aggregate and privacy-preserving.",
+	"- Do NOT change what conversion values mean mid-campaign without documenting the new mapping.",
+	"- Do NOT call the conversion value APIs without `try await`; they are async and throw.",
+	"- Do NOT expect AdAttributionKit features on iOS earlier than 17.4, or PostbackUpdate earlier than iOS 18."
 ].join("\n");
 var buildSdkDoc = (titleId, context = {}) => {
 	const excludeWebsiteAnalytics = Boolean(context.excludeWebsiteAnalytics);

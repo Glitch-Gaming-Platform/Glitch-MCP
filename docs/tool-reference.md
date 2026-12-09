@@ -1327,6 +1327,43 @@ Optional arguments: `keyword` (single term), `window_days` (1-90, default 30), `
 
 Counts are observed usage, not search volume: YouTube does not expose hashtag search volume. Each term is cached for 24 hours, `refresh: true` refetches only terms cached over an hour ago, and each scheduler gets 15 new term lookups a day, so reuse keywords. Errors carry a `code`: `youtube_connection_required` / `youtube_reconnect_required` (connect or reconnect YouTube), `youtube_hashtag_daily_limit` or `youtube_quota_exceeded` (HTTP 429, retry later), `youtube_provider_error` (HTTP 502). The hosted connector exposes the same research as the `research_youtube_hashtags` tool.
 
+## Tracking links via MCP
+
+Tracking links (short links in the Glitch data model) send people to any http(s) destination, such as a Steam page, website or trailer, and record every click. Use `glitch_social_operation` with these operations; the hosted connector exposes the same as `create_tracking_link`, `list_tracking_links`, `update_tracking_link` and `get_tracking_link_report`.
+
+| Operation | Needs | What it does |
+| --- | --- | --- |
+| `tracking_links.create` | `original_url`, `confirm: true` | Creates a link for the game and returns `short_url` (`https://l.glitch.fun/s/click?code=...`). Optional: `label`, `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`, `short_code` (4-32 letters/digits), `scheduler_id`, `google_compliant`. |
+| `tracking_links.list` | | The game's links with destination, UTM tags and click counts. `source`: `created` (default), `auto` (generated when posts were published) or `all`; `q`, `page`, `per_page`. |
+| `tracking_links.get` | `link_id` | One link. |
+| `tracking_links.update` | `link_id`, `confirm: true` | Changes `label`, `original_url` or UTM tags. The short URL stays the same, so shared links keep working. |
+| `tracking_links.report` | | One link (`link_id`) or all of the game's links: clicks (human and bot), unique visitors, daily clicks, countries, operating systems, browsers, platforms, referring sites, ad networks (by click id such as gclid or fbclid), and conversions: website sessions, game installs and wishlists that carried the link's click id. Without `link_id` it lists the top 10 links. `start_date`/`end_date` default to the last 30 days. |
+
+```json
+{
+  "title_id": "<your-title-id>",
+  "operation": "tracking_links.create",
+  "arguments": {
+    "original_url": "https://store.steampowered.com/app/123/",
+    "label": "Steam page - TikTok bio",
+    "utm_source": "tiktok",
+    "utm_medium": "social",
+    "utm_campaign": "launch_week"
+  },
+  "confirm": true
+}
+```
+
+The redirect adds the link's UTM tags and `glitch_click_id` to the destination. With `google_compliant: true` (only for Google Ads tracking templates) it adds just `glitch_click_id`. Reports never return IP addresses, user agents or fingerprints. Conversions here are click-id matches only; cross-device matches from fingerprinting appear in the cross-device and attribution reports.
+
+## Fingerprinting and SKAN integration
+
+`glitch_get_integration_guide` with `guide: "analytics"` covers attribution setup:
+
+- `section: "fingerprinting"`: the `fingerprint_components` to send on `POST /titles/{title_id}/installs` (device, OS, display, hardware, environment, keyboard layout) so Glitch can connect ad and social clicks and website visits to installs and purchases across devices.
+- `section: "website"`: the website tracking script.
+- `section: "skan"`: iOS AdAttributionKit. Set the app's Postback Copy URL (`AttributionCopyEndpoint`) to `https://glitch.fun` (Apple uses only the registrable domain, so subdomains don't work) and update conversion values with `try await Postback.updateConversionValue(...)`. Glitch stores and verifies AdAttributionKit postback copies; SKAdNetwork copies are not received.
+
 ## Game page
 
 Everything on the game's public page that the developer edits in the dashboard.
