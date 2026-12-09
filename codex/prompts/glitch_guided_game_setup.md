@@ -1,5 +1,5 @@
 ---
-description: Guided setup interview for the game's social media, influencer campaigns, paid ads and website hosting (plus optional distribution through Glitch).
+description: Guided setup interview for the game's social media, influencer campaigns, paid ads, analytics and website hosting (plus optional distribution through Glitch).
 argument-hint: [title_id] [goals]
 ---
 

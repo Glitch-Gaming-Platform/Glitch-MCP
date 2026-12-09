@@ -351,7 +351,7 @@ export function registerGlitchPrompts(server: McpServer): void {
     "glitch_guided_game_setup",
     {
       title: "Guided Game Setup",
-      description: "Interview the developer and set up the game's social media, influencer campaigns, paid ads and website hosting, plus distribution through Glitch only if they want it. Asks only what Glitch doesn't already know, then follows a plan built from the answers.",
+      description: "Interview the developer and set up the game's social media, influencer campaigns, paid ads, analytics and website hosting, plus distribution through Glitch only if they want it. Asks only what Glitch doesn't already know, then follows a plan built from the answers.",
       argsSchema: {
         ...optionalTitleArgs,
         goals: z.string().optional().describe("Optional starting goals, e.g. \"social and ads\". The interview still confirms them.")

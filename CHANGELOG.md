@@ -5,7 +5,7 @@
 - Guided game setup: `glitch_start_game_setup` returns what Glitch already knows about
   the game and the interview questions (with options, why each matters, which goals it
   applies to and a suggested answer). `glitch_get_game_setup_plan` turns the answers into
-  ordered steps for social media, influencer campaigns, paid ads and website hosting,
+  ordered steps for social media, influencer campaigns, paid ads, analytics and website hosting,
   with the tool and arguments for each step, the integration guide to read, dashboard
   links, approval flags and how to verify it. Distribution through Glitch (cloud saves,
   leaderboards, achievements, multiplayer, purchases) is optional and only planned when
