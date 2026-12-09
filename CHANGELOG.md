@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.13.1 — December 8, 2026
+
+- Guided game setup now covers analytics: tool, prompt and server instruction text say
+  the setup also adds analytics inside the game (installs, sessions, retention, events,
+  purchases, attribution) and on the website. The interview questions and plan come
+  from the hosted service.
+- README and tool reference list the command that starts the guided setup in each AI:
+  `/mcp__glitch__glitch_guided_game_setup` (Claude Code), `/prompts:glitch_guided_game_setup`
+  (Codex), `/glitch_guided_game_setup` (Cursor), `/guided_game_setup` (Gemini CLI), or
+  "Using the Glitch MCP, set up my game."
+
 ## 0.13.0 — December 8, 2026
 
 - Guided game setup: `glitch_start_game_setup` returns what Glitch already knows about
