@@ -347,6 +347,21 @@ export function registerGlitchPrompts(server: McpServer): void {
     })
   );
 
+  server.registerPrompt(
+    "glitch_guided_game_setup",
+    {
+      title: "Guided Game Setup",
+      description: "Interview the developer and set up the game's social media, influencer campaigns, paid ads and website hosting, plus distribution through Glitch only if they want it. Asks only what Glitch doesn't already know, then follows a plan built from the answers.",
+      argsSchema: {
+        ...optionalTitleArgs,
+        goals: z.string().optional().describe("Optional starting goals, e.g. \"social and ads\". The interview still confirms them.")
+      }
+    },
+    async ({ title_id, goals }) => ({
+      messages: [{ role: "user", content: { type: "text", text: guidedGameSetupPromptText(title_id, goals) } }]
+    })
+  );
+
   registerGameDevelopmentWorkflowPrompts(server);
   registerGlitchToolCommandPrompts(server);
 }
@@ -755,4 +770,18 @@ export function integrateGamePromptText(titleId?: string, features?: string): st
     "6. Verify with MCP: glitch_create_install and glitch_validate_install for the flow, glitch_submit_progression and glitch_read_leaderboard for progression, glitch_get_session_reports once the game has run.",
     "7. Report what changed, which files, how to run it, and anything that still needs a decision from me."
   ].join("\n");
+}
+
+export function guidedGameSetupPromptText(titleId?: string, goals?: string): string {
+  return [
+    "Set up this game on Glitch with me through a short interview. Everything needed is in Glitch MCP; do not send me to glitch.fun docs.",
+    titleId ? `Title id: ${titleId}` : "If no title is selected, call glitch_list_titles and ask me which game to set up.",
+    goals ? `I already know I want: ${goals}. Confirm this as the goals answer.` : "",
+    "1. Call glitch_start_game_setup. Read current_state so you don't ask what Glitch already knows.",
+    "2. Ask me the questions in order, one or two at a time, with their options and a one-line reason. Use your client's question or form UI when it has one. Skip questions whose ask_when goals I didn't choose. When a question has suggested_answer, confirm it instead of asking from scratch. \"Not sure\" is fine: use the suggested answer or leave it out.",
+    "3. Call glitch_get_game_setup_plan with my answers. If it returns open_questions or invalid_answers, ask about those and call it again.",
+    "4. Show me the plan in short phases (what will happen, what is already done, what needs my approval), then work through it in order. Skip steps marked done. Before every step with requires_approval, say what it will do and wait for my yes. For steps with only dashboard_url, give me the link.",
+    "5. Before writing any code, read the step's guide with glitch_get_integration_guide and follow its exact routes. Never put secrets in chat or in committed files.",
+    "6. Finish with what is set up, what is waiting on me, and how to check results (glitch_social_operation tracking_links.report and the analytics reports)."
+  ].filter(Boolean).join("\n");
 }

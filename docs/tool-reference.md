@@ -1327,6 +1327,14 @@ Optional arguments: `keyword` (single term), `window_days` (1-90, default 30), `
 
 Counts are observed usage, not search volume: YouTube does not expose hashtag search volume. Each term is cached for 24 hours, `refresh: true` refetches only terms cached over an hour ago, and each scheduler gets 15 new term lookups a day, so reuse keywords. Errors carry a `code`: `youtube_connection_required` / `youtube_reconnect_required` (connect or reconnect YouTube), `youtube_hashtag_daily_limit` or `youtube_quota_exceeded` (HTTP 429, retry later), `youtube_provider_error` (HTTP 502). The hosted connector exposes the same research as the `research_youtube_hashtags` tool.
 
+## Guided game setup
+
+`glitch_start_game_setup` reads what Glitch already knows about the game (connected social and ad accounts, store links, campaigns, hosting, tracking) and returns the interview questions: id, question, why it matters, options, which goals it applies to (`ask_when`) and a suggested answer. The AI asks them, using the client's question tool when there is one, then calls `glitch_get_game_setup_plan` with `answers` keyed by question id.
+
+The plan covers social media, influencer campaigns, paid ads and website hosting. Distribution through Glitch is optional; cloud saves, leaderboards, achievements, multiplayer and purchases are only planned when it is chosen. Each step has a status (`todo`, `done`, `needs_decision`, `skipped`), the tool to call (`npm_tool`, plus `operation` for `glitch_social_operation` and `glitch_influencer_campaign_operation`; `hosted_tool` for the hosted connector), arguments, the integration guide section to read, a dashboard link when the step is done in Glitch, `requires_approval`, and how to verify it. Both tools are read-only.
+
+Start it with the `glitch_guided_game_setup` prompt (`/glitch_guided_game_setup` with the bundled commands), or just ask the AI to set up the game. The hosted connector has the same flow as `start_game_setup`, `get_game_setup_plan` and the `guided_game_setup` prompt.
+
 ## Tracking links via MCP
 
 Tracking links (short links in the Glitch data model) send people to any http(s) destination, such as a Steam page, website or trailer, and record every click. Use `glitch_social_operation` with these operations; the hosted connector exposes the same as `create_tracking_link`, `list_tracking_links`, `update_tracking_link` and `get_tracking_link_report`.

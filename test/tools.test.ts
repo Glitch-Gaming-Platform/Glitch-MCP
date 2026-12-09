@@ -49,6 +49,8 @@ describe("Glitch MCP tools", () => {
       "glitch_upload_game_media",
       "glitch_get_billing_status",
       "glitch_get_social_capabilities",
+      "glitch_start_game_setup",
+      "glitch_get_game_setup_plan",
       "glitch_social_operation",
       "glitch_get_microtransaction_capabilities",
       "glitch_get_microtransaction_settings",
@@ -414,6 +416,20 @@ describe("Glitch MCP tools", () => {
         { name: "Open Glitch dashboard", url: dashboardUrl }
       ]
     });
+  });
+
+  it("runs the guided game setup through the hosted setup operations", async () => {
+    const mock = createFetchMock(() => jsonResponse({ data: { operation: "setup.plan", result: { phases: [] } } }));
+    const client = new GlitchClient(config, mock.fetch);
+
+    const start = await callTool("glitch_start_game_setup", client, {});
+    expect(start.isError).toBeUndefined();
+    expect(mock.requests[0]?.url).toBe("https://mcp.example.test/mcp/v1/titles/title_default/social/operations/setup.start");
+
+    const plan = await callTool("glitch_get_game_setup_plan", client, { answers: { goals: ["social", "ads"], website: "own" } });
+    expect(plan.isError).toBeUndefined();
+    expect(mock.requests[1]?.url).toBe("https://mcp.example.test/mcp/v1/titles/title_default/social/operations/setup.plan");
+    expect(JSON.parse(String(mock.requests[1]?.init?.body))).toEqual({ arguments: { answers: { goals: ["social", "ads"], website: "own" } }, confirm: false });
   });
 
   it("retrieves the authoritative social capability catalog", async () => {

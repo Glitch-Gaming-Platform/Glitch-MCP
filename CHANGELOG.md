@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.13.0 — December 8, 2026
+
+- Guided game setup: `glitch_start_game_setup` returns what Glitch already knows about
+  the game and the interview questions (with options, why each matters, which goals it
+  applies to and a suggested answer). `glitch_get_game_setup_plan` turns the answers into
+  ordered steps for social media, influencer campaigns, paid ads and website hosting,
+  with the tool and arguments for each step, the integration guide to read, dashboard
+  links, approval flags and how to verify it. Distribution through Glitch (cloud saves,
+  leaderboards, achievements, multiplayer, purchases) is optional and only planned when
+  chosen. Both tools are read-only. Start it with the new `glitch_guided_game_setup`
+  prompt or the bundled `/glitch_guided_game_setup` command. See
+  [guided game setup](docs/tool-reference.md#guided-game-setup).
+- Tracking links: `glitch_social_operation` supports `tracking_links.create`, `.list`,
+  `.get`, `.update` and `.report` for short links with UTM tags and reports on clicks,
+  visitors, sources, devices and attributed installs, wishlists and website sessions.
+- Server instructions point AIs at the fingerprinting, website and SKAN integration guide
+  sections, and the bundled SKAN guide now sends AdAttributionKit postback copies to
+  `https://glitch.fun` with the correct async Swift API.
+
 ## 0.12.0 — December 8, 2026
 
 - YouTube hashtag research: `glitch_social_operation` supports `youtube.hashtags`. It

@@ -286,6 +286,17 @@ const socialCapabilitiesInput = z.object({
   ...optionalTitleShape
 });
 
+const gameSetupStartInput = z.object({
+  ...optionalTitleShape
+});
+
+const gameSetupPlanInput = z.object({
+  ...optionalTitleShape,
+  answers: z
+    .record(z.string(), z.union([z.string(), z.array(z.string())]))
+    .describe("Answers keyed by glitch_start_game_setup question id. Multi-choice answers are arrays of option values, e.g. { goals: [\"social\", \"ads\"], game_platforms: [\"steam\"] }.")
+});
+
 const socialOperationInput = z.object({
   ...optionalTitleShape,
   operation: z
@@ -1421,6 +1432,42 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
         summary: "The hosted service returned the authoritative social platform and operation catalog for this title.",
         data,
         links: [{ name: "Open social workspace", url: client.dashboardUrl("title", { titleId }) }]
+      });
+    }
+  ),
+
+  defineTool(
+    "glitch_start_game_setup",
+    "Start Guided Game Setup",
+    "Start a guided setup for the game. Returns what Glitch already knows (connected social and ad accounts, campaigns, hosting, tracking) and the interview: each question's id, text, why it matters, options, which goals it applies to (ask_when) and a suggested answer from existing data. Ask the developer these questions a few at a time, using your client's built-in question tool when it has one (AskUserQuestion in Claude Code, ask_user in Gemini CLI, request_user_input in Codex for single-choice questions), otherwise in chat; skip ones whose goals were not chosen, then call glitch_get_game_setup_plan with the answers. Setup covers social media, influencer campaigns, paid ads and website hosting; game distribution through Glitch, with cloud saves, leaderboards, achievements, multiplayer and purchases, is optional. Changes nothing.",
+    gameSetupStartInput,
+    true,
+    async (client, input) => {
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.socialOperation(titleId, "setup.start", {});
+      return toolSuccess({
+        title: "Glitch guided setup",
+        summary: "Ask the developer the setup questions, then call glitch_get_game_setup_plan with their answers.",
+        data,
+        links: [{ name: "Open Glitch dashboard", url: client.dashboardUrl("title", { titleId }) }]
+      });
+    }
+  ),
+
+  defineTool(
+    "glitch_get_game_setup_plan",
+    "Get Guided Game Setup Plan",
+    "Turn the developer's answers to glitch_start_game_setup into an ordered setup plan. Returns phases of steps with status (todo, done, needs_decision, skipped), the npm tool to call (npm_tool, plus operation for glitch_social_operation and glitch_influencer_campaign_operation) with arguments, integration guide sections to read before writing code, dashboard links for steps done in Glitch, whether the step needs the developer's approval, and how to verify it; plus open_questions still to ask. Changes nothing.",
+    gameSetupPlanInput,
+    true,
+    async (client, input) => {
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.socialOperation(titleId, "setup.plan", { answers: input.answers as JsonObject });
+      return toolSuccess({
+        title: "Glitch setup plan",
+        summary: "Work through the steps in order, skip steps marked done, and ask the developer before every step that requires approval.",
+        data,
+        links: [{ name: "Open Glitch dashboard", url: client.dashboardUrl("title", { titleId }) }]
       });
     }
   ),
