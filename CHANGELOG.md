@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.14.1 — December 11, 2026
+
+- Integration guides (resynced from the Glitch dashboard): every guide now explains
+  that the Glitch play page (`/games/{title_id}/play`) forwards its URL query
+  parameters into the game iframe, and which keys it never forwards. The
+  multiplayer guide adds an Invite Links section: link to the play page with your
+  own room data, join through the lobby join route, and keep a lobby joinable
+  while a match is in progress.
+
 ## 0.14.0 — December 9, 2026
 
 - Glitch MCP 3-day free trial (card required, one per customer, then $10/month):

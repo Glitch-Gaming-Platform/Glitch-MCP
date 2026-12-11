@@ -689,6 +689,39 @@ var buildDeploymentReadinessMarkdown = () => [
 	"Completion report: exact build/release id, artifact type and hash, production startup command, non-secret configuration inventory, private-binding presence (not values), health result, final public URL and actual gameplay/stream verification. Explicitly state anything still unverified. Glitch's platform gates remain mandatory; these local checks do not require uploading a custom smoke-test suite."
 ].join("\n");
 //#endregion
+//#region ../Glitch-React-Frontend/src/util/playSessionLaunch.js
+var BLOCKED_IFRAME_QUERY_KEYS = new Set([
+	"early_access",
+	"login_token",
+	"install_id",
+	"user_install_id",
+	"glitch_install_id",
+	"game_install_id",
+	"session_id",
+	"session_install_id",
+	"tracking_token",
+	"analytics_session_id",
+	"temp_session_id",
+	"access_token",
+	"refresh_token",
+	"id_token",
+	"auth_token",
+	"oauth_token",
+	"api_key",
+	"client_secret",
+	"authorization",
+	"cookie",
+	"password",
+	"secret",
+	"code",
+	"state",
+	"redirect",
+	"redirect_uri",
+	"return_to",
+	"callback",
+	"next"
+]);
+//#endregion
 //#region ../Glitch-React-Frontend/src/templates/marketing/component/section/titles/games_admin_llm_docs.js
 /**
 * games_admin_llm_docs.js
@@ -709,6 +742,19 @@ var buildDeploymentReadinessMarkdown = () => [
 * components (avoids circular imports).
 */
 var API_BASE$1 = "https://api.glitch.fun/api";
+var PLAY_PAGE_BASE = "https://www.glitch.fun/games";
+/**
+* Mirrors forwardSafeGameQueryParams (util/playSessionLaunch.js), which the
+* play page runs when it builds the game iframe URL.
+*/
+var playPageLaunchParamsNote = (titleId) => `## Glitch Play Page Launch Parameters
+- The Glitch play page \`${PLAY_PAGE_BASE}/${titleId}/play\` forwards its own URL query parameters into the game's iframe URL unchanged (repeated values are kept). Example: \`${PLAY_PAGE_BASE}/${titleId}/play?room=ABC123&mode=duel\` loads the game with \`?room=ABC123&mode=duel\` appended. Read them with \`new URLSearchParams(window.location.search)\` inside the game.
+- Use this for share/invite links, deep links and launch options so players land on Glitch (installs, playtime and attribution are tracked) and still reach the right room or screen.
+- Glitch-owned iframe keys win: a play-page parameter is dropped if the iframe URL already has that key (for example \`install_id\`, \`user_install_id\`, \`session_id\`), including casing/punctuation variants.
+- Never forwarded: ${Array.from(BLOCKED_IFRAME_QUERY_KEYS).map((key) => `\`${key}\``).join(", ")}, plus any key containing token, secret, password, jwt, api_key, authorization or cookie (camelCase is normalized to snake_case first). Do NOT name game parameters \`code\`, \`state\`, \`next\` or \`*_token\`.
+- Applies to the main play page only, and to web/iframe builds. Streamed-native (noVNC) builds receive them on the viewer page, not inside the game process.
+- Delivery is the iframe URL only; there is no postMessage or SDK hand-off for these values. Treat them as untrusted player input.
+`;
 var desktopAppCompatibilityNote$1 = `## Desktop App Compatibility
 - The Desktop App loads the deployed build and may append launch query parameters: \`title_id\`, \`game_id\`, \`install_id\`, \`user_install_id\`, and \`session_id\`. Read these values when present before creating fallback local identifiers.
 - Treat \`install_id\` as the Glitch install UUID for validate, Cloud Save, Leaderboards, Achievements, Multiplayer auth tickets, and reporting paths. Treat \`user_install_id\` as the game's stable local/account identifier only where the endpoint explicitly asks for it.
@@ -743,7 +789,7 @@ ${code$1("js", `import Glitch from 'glitch-javascript-sdk';
 Glitch.config.Config.setConfig('${API_BASE$1}', '<TOKEN>');`)}
 
 ${desktopAppCompatibilityNote$1}
-
+${playPageLaunchParamsNote(titleId)}
 ${commerceIntegrationNote(titleId, area)}
 
 ## TASK
@@ -1926,6 +1972,11 @@ var buildMultiplayerLlmDoc = (titleId, endpoints = [], fields = {}, context = {}
 	lines.push("- **Auth ticket**: a short-lived proof a client obtains, then presents to the server; the server validates (and usually consumes) it before spawning the player.");
 	lines.push("- **Voice room**: participants exchange Opus/WebRTC packets using a per-participant token.");
 	lines.push("- **MMO**: realm (shard) → zone (area) → instance (a live copy, auto-layered when full); presence tracks each player's position for interest-managed nearby-player queries.");
+	lines.push("\n## Invite Links (join a lobby or a match in progress)");
+	lines.push(`- Point invite links at the Glitch play page and put your own room data in the query string: \`${PLAY_PAGE_BASE}/${titleId}/play?room=<ROOM_CODE>&join=<lobby_id>\`. The play page forwards those parameters into the game iframe URL (see "Glitch Play Page Launch Parameters" above for the keys it drops).`);
+	lines.push("- Glitch does not mint or validate invite codes; the room code is your own. On load, read `room`/`join` from `window.location.search`, then call `POST /titles/{title_id}/multiplayer/lobbies/{lobby_id}/join` with the lobby id.");
+	lines.push("- To allow joining a match that already started, keep the lobby `joinable: true` and set `state` by phase (for example `waiting` then `in_progress`) with `PUT /titles/{title_id}/multiplayer/lobbies/{lobby_id}`; `state` is a free-form string your game defines. Set `joinable: false` (or close the lobby) when no one else may join.");
+	lines.push("- Do NOT name invite parameters `code`, `state`, `next` or anything ending in `token`: the play page never forwards those.");
 	lines.push("\n## Token and Identity Rules");
 	lines.push(markdownTable([
 		"credential / id",
