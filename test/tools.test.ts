@@ -151,6 +151,10 @@ describe("Glitch MCP tools", () => {
       "glitch_get_distribution_reports",
       "glitch_sync_distribution_reports",
       "glitch_list_multiplayer_lobbies",
+      "glitch_get_multiplayer_settings",
+      "glitch_update_multiplayer_settings",
+      "glitch_get_multiplayer_health",
+      "glitch_issue_test_ice_servers",
       "glitch_create_multiplayer_lobby",
       "glitch_browse_multiplayer_servers",
       "glitch_list_multiplayer_realms",
@@ -1241,17 +1245,50 @@ describe("Glitch MCP tools", () => {
     expect(mock.requests).toHaveLength(0);
   });
 
-  it("lists multiplayer lobbies for the title via the public API", async () => {
-    const mock = createFetchMock(() => jsonResponse({ data: [{ id: "lobby_1" }] }));
+  it("lists multiplayer lobbies for the title with host details", async () => {
+    const mock = createFetchMock(() => jsonResponse({ data: { count: 1, items: [{ id: "lobby_1", host_epoch: 2 }] } }));
     const client = new GlitchClient(config, mock.fetch);
-    const result = await callTool("glitch_list_multiplayer_lobbies", client, { region: "us-central", limit: 10 });
+    const result = await callTool("glitch_list_multiplayer_lobbies", client, { region: "us-central", state: "in_game", limit: 10 });
 
     expect(result.isError).toBeUndefined();
     expect(mock.requests[0]?.url).toBe(
-      "https://mcp.example.test/titles/title_default/multiplayer/lobbies?region=us-central&limit=10"
+      "https://mcp.example.test/mcp/v1/titles/title_default/multiplayer/lobbies?state=in_game&region=us-central&limit=10"
     );
     // The HTTP client unwraps the top-level { data } envelope from the API.
-    expect(result.structuredContent?.data).toEqual([{ id: "lobby_1" }]);
+    expect(result.structuredContent?.data).toEqual({ count: 1, items: [{ id: "lobby_1", host_epoch: 2 }] });
+  });
+
+  it("reads multiplayer settings, health and the ICE check", async () => {
+    const mock = createFetchMock(() => jsonResponse({ data: { ok: true } }));
+    const client = new GlitchClient(config, mock.fetch);
+
+    expect((await callTool("glitch_get_multiplayer_settings", client, {})).isError).toBeUndefined();
+    expect((await callTool("glitch_get_multiplayer_health", client, { hours: 48 })).isError).toBeUndefined();
+    expect((await callTool("glitch_issue_test_ice_servers", client, {})).isError).toBeUndefined();
+    expect(mock.requests.map(request => [request.init?.method ?? "GET", request.url])).toEqual([
+      ["GET", "https://mcp.example.test/mcp/v1/titles/title_default/multiplayer/settings"],
+      ["GET", "https://mcp.example.test/mcp/v1/titles/title_default/multiplayer/health?hours=48"],
+      ["POST", "https://mcp.example.test/mcp/v1/titles/title_default/multiplayer/test-ice-servers"]
+    ]);
+    for (const name of ["glitch_get_multiplayer_settings", "glitch_get_multiplayer_health", "glitch_issue_test_ice_servers"]) {
+      expect(glitchToolDefinitions.find(definition => definition.name === name)?.readOnlyHint).toBe(true);
+    }
+  });
+
+  it("updates multiplayer settings only with confirm", async () => {
+    const mock = createFetchMock(() => jsonResponse({ data: { identity_mode: "verified_required" } }));
+    const client = new GlitchClient(config, mock.fetch);
+
+    const refused = await safeTool(() => callTool("glitch_update_multiplayer_settings", client, { identity_mode: "verified_required" }));
+    expect(refused.isError).toBe(true);
+    expect(refused.structuredContent).toMatchObject({ status: "error", code: "confirmation_required" });
+    expect(mock.requests).toHaveLength(0);
+
+    const result = await callTool("glitch_update_multiplayer_settings", client, { identity_mode: "verified_required", host_loss_seconds: 15, confirm: true });
+    expect(result.isError).toBeUndefined();
+    expect(mock.requests[0]?.url).toBe("https://mcp.example.test/mcp/v1/titles/title_default/multiplayer/settings");
+    expect(mock.requests[0]?.init?.method).toBe("PUT");
+    expect(mock.requests[0]?.body).toEqual({ identity_mode: "verified_required", host_loss_seconds: 15, confirm: true });
   });
 
   it("creates a multiplayer lobby with the owner player id", async () => {

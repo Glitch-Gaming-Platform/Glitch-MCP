@@ -80,6 +80,8 @@ const MCP_GUIDE_NOTES: Record<IntegrationGuideKey, readonly string[]> = {
   ],
   multiplayer: [
     `Clients and servers use an install token: \`glitch_create_runtime_token\` with purpose=install. ${TOKEN_TOOLS}`,
+    "Players need a player session token (X-Glitch-Player-Token) from /multiplayer/identity/guest or /identity/account; new games require it. Check or change identity_mode, realtime, TURN relay, host-loss timing and snapshot size with `glitch_get_multiplayer_settings` / `glitch_update_multiplayer_settings` (confirm).",
+    "After a test match, `glitch_get_multiplayer_health` shows direct/relay/failed shares, unverified traffic, host migrations and 429s; `glitch_issue_test_ice_servers` checks STUN/TURN coverage.",
     "Try the control plane with `glitch_create_multiplayer_lobby`, `glitch_list_multiplayer_lobbies`, `glitch_browse_multiplayer_servers` and `glitch_list_multiplayer_realms`.",
     "MMO realm, zone and ban administration still needs a title-administrator login on the dashboard; MCP cannot create realms yet."
   ],
