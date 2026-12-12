@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.14.2 — December 11, 2026
+
+- Integration guides (resynced): multiplayer lobby `state` accepts only
+  `waiting`, `ready`, `in_game` or `closed` (0.14.1 wrongly called it free-form);
+  new multiplayer Rate Limits section (per-player budgets by route group, send
+  `player_id` on every title-token call, readable `X-RateLimit-*` and
+  `Retry-After` headers, 429 `limit_scope`); microtransactions: games served
+  from games.glitch.fun are approved automatically.
 
 - Saved credentials: the local adapter can store the Glitch MCP token on the
   developer's machine so agents stop asking for it on every run or reconnect.
