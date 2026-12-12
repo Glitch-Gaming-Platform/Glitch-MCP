@@ -16,6 +16,9 @@ describe("Glitch MCP tools", () => {
   it("exposes the expected public tool surface", () => {
     expect(glitchToolDefinitions.map((tool) => tool.name)).toEqual([
       "glitch_auth_status",
+      "glitch_credential_status",
+      "glitch_save_credentials",
+      "glitch_forget_credentials",
       "glitch_list_titles",
       "glitch_select_title",
       "glitch_get_title_context",

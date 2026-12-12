@@ -21,6 +21,12 @@ export GLITCH_API_TOKEN="gl_mcp_..."
 export GLITCH_TITLE_ID="title_..."
 ```
 
+Or keep the token out of the Claude Code config entirely: run
+`npx -y glitch-mcp login` once (input hidden) and register the server without a
+token (`claude mcp add glitch -- npx -y glitch-mcp`). The token is saved in the OS
+credential store and used on every run. During guided setup Claude can also save
+a token you paste with `glitch_save_credentials`. A token in the env still wins.
+
 ## Project Guidance
 
 Recommended `CLAUDE.md` section:

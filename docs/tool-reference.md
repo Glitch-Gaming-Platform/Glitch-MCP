@@ -4,7 +4,8 @@ All tools are exposed by the public MCP adapter and fulfilled by the hosted Glit
 
 ## Common Rules
 
-- `title_id` is optional only when `GLITCH_TITLE_ID` is set or `glitch_select_title` has been called in the current stdio session.
+- `title_id` is optional only when `GLITCH_TITLE_ID` is set, a default title is saved (`glitch_save_credentials` or `glitch_select_title`), or `glitch_select_title` has been called in the current stdio session.
+- The token comes from `GLITCH_API_TOKEN` / `GLITCH_MCP_TOKEN` first, then the token saved on this machine (`glitch_save_credentials` or `glitch-mcp login`). Call `glitch_credential_status` before asking the developer for a token.
 - All paid and permission checks happen server-side.
 - Mutating tools return sanitized errors when subscription, scope, billing, approval, or account connection checks fail.
 - `glitch_approve_action` and `glitch_execute_action` require `confirm=true`.
@@ -112,6 +113,75 @@ Input:
 }
 ```
 
+### glitch_credential_status
+
+Shows where this MCP's Glitch token comes from and never returns the token.
+Works without a token or a plan. Agents call it before asking the developer for a
+token: anything other than `token_source: "none"` means a token is already
+configured.
+
+Input:
+
+```json
+{
+  "verify": false
+}
+```
+
+`verify: true` also makes one `auth/status` call with the active token.
+
+Returns `api_base_url`, `token_source` (`env`, `keychain`, `secret-service`,
+`dpapi`, `file` or `none`), `token_env_var` for env tokens, `token_hint` (a
+redacted hint such as `gl_mcp_…abcd`, only for saved tokens), `default_title_id`
+and `default_title_source` (`env`, `file` or `none`), `storage_enabled`,
+`storage_backend_preference`, `credentials_file`, `stored_token_location`, and
+`stored_token_shadowed_by_env` when a saved token exists but an env token wins.
+Over the HTTP transport it reports `token_source: "authorization_header"`.
+
+### glitch_save_credentials
+
+Saves the developer's Glitch MCP token, a default title id, or both on this
+machine, keyed by API base URL, so later runs and reconnects use it without
+asking. Local stdio adapter only.
+
+Input:
+
+```json
+{
+  "token": "gl_mcp_...",
+  "default_title_id": "title_123",
+  "verify": true
+}
+```
+
+- With `verify: true` (default) the token is checked with `auth/status` first; a
+  token Glitch rejects (401) is not saved.
+- Storage: macOS Keychain, Linux Secret Service (`secret-tool`), Windows DPAPI
+  (encrypted in `%APPDATA%\glitch-mcp\credentials.json`), else a 0600 file under
+  `$XDG_CONFIG_HOME/glitch-mcp/` or `~/.config/glitch-mcp/`. Set
+  `GLITCH_MCP_CREDENTIAL_BACKEND` (`auto`, `keychain`, `secret-service`, `dpapi`,
+  `file`, `none`) to choose.
+- The saved token takes effect immediately, unless `GLITCH_API_TOKEN` /
+  `GLITCH_MCP_TOKEN` is set for the server; env values always win.
+- The result shows the backend, the location and a redacted hint, never the
+  token. Do not repeat the token in chat. Developers who prefer not to paste it
+  into chat can run `npx -y glitch-mcp login` in a terminal instead.
+
+### glitch_forget_credentials
+
+Removes the saved token for the current API base URL from the OS store and the
+credentials file and, by default, the saved default title. A token set in the
+MCP client config is not touched, and the token is not revoked in Glitch.
+
+Input:
+
+```json
+{
+  "forget_default_title": true,
+  "confirm": true
+}
+```
+
 ### glitch_list_titles
 
 Lists titles visible to the current user token or title MCP token.
@@ -127,12 +197,17 @@ Input:
 ### glitch_select_title
 
 Verifies title access and stores the selected title for the current local stdio process.
+In the local adapter the title is also saved as the default for later runs when
+the token itself is saved locally (not set in the client config) and
+`GLITCH_TITLE_ID` is not set. `remember: true` always saves it; `remember: false`
+never does.
 
 Input:
 
 ```json
 {
-  "title_id": "title_123"
+  "title_id": "title_123",
+  "remember": true
 }
 ```
 

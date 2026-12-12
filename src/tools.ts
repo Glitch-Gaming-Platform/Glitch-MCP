@@ -56,6 +56,7 @@ import { campaignBudgetToolDefinitions } from "./campaignBudgetTools.js";
 import { marketingToolDefinitions } from "./marketingTools.js";
 import { progressionToolDefinitions } from "./progressionTools.js";
 import { businessAccountToolDefinitions } from "./businessAccountTools.js";
+import { credentialToolDefinitions, withCredentialRemediation } from "./credentialTools.js";
 
 /** Maximum upload size (50 MB), matching the hosted facade's limit. */
 /** The backend signs at most 1,000 multipart part URLs per request. */
@@ -221,7 +222,8 @@ const listTitlesInput = z.object({
 });
 
 const selectTitleInput = z.object({
-  title_id: titleIdSchema
+  title_id: titleIdSchema,
+  remember: z.boolean().optional().describe("Save this game as the default for future runs on this machine (local stdio only). Omitted: saved automatically when the token itself is stored locally (not set in the MCP client config) and GLITCH_TITLE_ID is not set.")
 });
 
 const titleContextInput = z.object({
@@ -921,6 +923,8 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
     });
   }),
 
+  ...credentialToolDefinitions,
+
   defineTool("glitch_list_titles", "List Glitch Titles", "List game titles available to the authenticated Glitch user or title MCP token.", listTitlesInput, true, async (client, input) => {
     const data = await client.listTitles(input.include_archived);
     return toolSuccess({
@@ -931,11 +935,28 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
     });
   }),
 
-  defineTool("glitch_select_title", "Select Glitch Title", "Select a title for this MCP process after verifying access with the hosted Glitch service.", selectTitleInput, true, async (client, input) => {
+  defineTool("glitch_select_title", "Select Glitch Title", "Select a title for this MCP process after verifying access with the hosted Glitch service. In the local adapter the choice is also saved as the default game for later runs when the token is stored locally (remember=true forces it, remember=false skips it).", selectTitleInput, true, async (client, input) => {
     const data = await client.selectTitle(input.title_id);
+    let remembered = "";
+    const local = client.localCredentials;
+    if (local && local.store.enabled) {
+      const storedToken = local.tokenSource !== "env" && local.tokenSource !== "none";
+      const remember = input.remember ?? (storedToken && !local.titleFromEnv);
+      if (remember) {
+        try {
+          const saved = await local.saveDefaultTitle(input.title_id);
+          client.applyLocalCredentials();
+          remembered = saved.active
+            ? " Saved as the default game for future runs on this machine."
+            : " Saved as the default game, but GLITCH_TITLE_ID in the MCP client config still wins on future runs.";
+        } catch {
+          remembered = " The default game could not be saved locally.";
+        }
+      }
+    }
     return toolSuccess({
       title: "Glitch title selected",
-      summary: `Selected ${input.title_id} for subsequent tool calls in this MCP session.`,
+      summary: `Selected ${input.title_id} for subsequent tool calls in this MCP session.${remembered}`,
       data,
       links: [{ name: "Open title workspace", url: client.dashboardUrl("title", { titleId: input.title_id }) }]
     });
@@ -3964,7 +3985,13 @@ export function registerGlitchTools(server: McpServer, client: GlitchClient): vo
         },
         ...(definition.uiResourceUri ? { _meta: { "ui.resourceUri": definition.uiResourceUri } } : {})
       },
-      async (input: unknown, extra: unknown) => safeTool(() => definition.handler(client, input as never, buildToolContext(extra, server)))
+      async (input: unknown, extra: unknown) => safeTool(async () => {
+        try {
+          return await definition.handler(client, input as never, buildToolContext(extra, server));
+        } catch (error) {
+          throw withCredentialRemediation(client, error);
+        }
+      })
     );
   }
 }

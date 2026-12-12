@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased
+
+- Saved credentials: the local adapter can store the Glitch MCP token on the
+  developer's machine so agents stop asking for it on every run or reconnect.
+  Tokens go to the macOS Keychain, the Linux Secret Service (`secret-tool`) or a
+  Windows DPAPI-encrypted value, falling back to a 0600 file in a 0700 folder
+  under `$XDG_CONFIG_HOME/glitch-mcp/` (or `~/.config/glitch-mcp/`,
+  `%APPDATA%\glitch-mcp\`). A fallback file other users can read is ignored. Saved
+  per API base URL, with the default title. No new dependencies; secrets go to OS
+  tools on stdin, never as arguments, and are never printed (only a hint such as
+  `gl_mcp_…abcd`).
+- Resolution order: `GLITCH_API_TOKEN` / `GLITCH_MCP_TOKEN` and `GLITCH_TITLE_ID` in
+  the env still win (no change for existing setups), then the saved values.
+  `GLITCH_MCP_CREDENTIAL_BACKEND` = `auto`, `keychain`, `secret-service`, `dpapi`,
+  `file` or `none`.
+- New tools: `glitch_credential_status` (token source, redacted hint, API base
+  URL, default title), `glitch_save_credentials` (verifies the token with Glitch,
+  saves it and uses it right away) and `glitch_forget_credentials` (needs
+  `confirm: true`). `glitch_select_title` saves the default game when the token is
+  saved locally, or with `remember: true`.
+- New CLI commands: `glitch-mcp login` (hidden input or stdin), `logout` and
+  `credentials`; `doctor` reports the token source.
+- Server instructions, the guided setup prompt and authentication errors tell
+  agents to check `glitch_credential_status` before asking for a token and to save
+  a new one with `glitch_save_credentials`.
+
 ## 0.14.1 — December 11, 2026
 
 - Integration guides (resynced from the Glitch dashboard): every guide now explains

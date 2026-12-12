@@ -1,6 +1,7 @@
 import { GlitchMcpConfig } from "./config.js";
 import { GlitchMcpError, titleRequiredError } from "./errors.js";
 import { FetchLike, GlitchHttpClient } from "./http.js";
+import type { LocalCredentials } from "./localCredentials.js";
 import { SseMessage, parseSseStream } from "./sse.js";
 
 /** Sent on presign/initiate calls so the backend may route direct uploads to Azure Blob. */
@@ -94,12 +95,23 @@ export interface GlitchClientOptions {
    * false so it never reads the server's filesystem from a tool argument.
    */
   readonly allowLocalFileReads?: boolean;
+
+  /**
+   * Local credential store for this stdio process. Enables the credential tools
+   * (status, save, forget). Never set for the shared HTTP transport, and ignored
+   * when authToken is set.
+   */
+  readonly localCredentials?: LocalCredentials;
 }
 
 export class GlitchClient {
-  private readonly config: GlitchMcpConfig;
-  private readonly http: GlitchHttpClient;
+  private config: GlitchMcpConfig;
+  private http: GlitchHttpClient;
+  private readonly fetchFn: FetchLike | undefined;
   private readonly titles: TitleSelectionStore;
+
+  /** Local credential store (stdio only); undefined over HTTP. */
+  readonly localCredentials: LocalCredentials | undefined;
 
   /** Whether the upload tool may read local file paths in this session. */
   readonly canReadLocalFiles: boolean;
@@ -117,10 +129,46 @@ export class GlitchClient {
     // token so the same adapter code is safe in single-tenant stdio mode and
     // multi-tenant hosted HTTP mode.
     this.config = options.authToken ? { ...config, token: options.authToken } : config;
+    this.fetchFn = fetchFn;
     this.http = new GlitchHttpClient(this.config, fetchFn);
+    this.localCredentials = options.authToken ? undefined : options.localCredentials;
     this.titles = titles;
     this.canReadLocalFiles = options.allowLocalFileReads ?? this.config.allowLocalFileReads ?? false;
     this.uploadAllowedRoots = this.config.uploadAllowedRoots || [];
+  }
+
+  /** Whether any bearer token is configured for this session. */
+  get hasToken(): boolean {
+    return Boolean(this.config.token);
+  }
+
+  /** Where developers create Glitch MCP tokens: the game's MCP page, or the MCP home. */
+  mcpTokenPageUrl(titleId?: string): string {
+    const base = this.config.dashboardBaseUrl.replace(/\/+$/, "");
+    return titleId ? `${base}/mcp/titles/${encodeURIComponent(titleId)}` : `${base}/mcp`;
+  }
+
+  /** API base URL this client talks to (not secret). */
+  get apiBaseUrl(): string {
+    return this.config.apiBaseUrl;
+  }
+
+  /**
+   * Switch this local session to a newly saved token (and optional default
+   * title) without restarting the MCP process. Only used with localCredentials.
+   */
+  applyLocalCredentials(): void {
+    if (!this.localCredentials) {
+      return;
+    }
+    this.config = this.localCredentials.applyTo(this.config);
+    this.http = new GlitchHttpClient(this.config, this.fetchFn);
+  }
+
+  /** Check a candidate token against the hosted service without switching to it. */
+  async authStatusWithToken(token: string, titleId?: string): Promise<JsonObject> {
+    const probe = new GlitchHttpClient({ ...this.config, token }, this.fetchFn);
+    return probe.get<JsonObject>("/mcp/v1/auth/status", { title_id: titleId });
   }
 
   get selectedTitleId(): string | undefined {

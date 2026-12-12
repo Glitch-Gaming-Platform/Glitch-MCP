@@ -1,5 +1,14 @@
 export { loadConfig, type GlitchMcpConfig } from "./config.js";
 export {
+  CredentialStore,
+  credentialFilePath,
+  redactToken,
+  type CredentialBackendPreference,
+  type CredentialStoreOptions,
+  type SecretBackendName
+} from "./credentialStore.js";
+export { LocalCredentials, type CredentialStatus, type TokenSource } from "./localCredentials.js";
+export {
   GlitchClient,
   MemoryTitleSelectionStore,
   isRunSettled,

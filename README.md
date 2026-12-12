@@ -193,6 +193,36 @@ export GLITCH_API_TOKEN="gl_mcp_..."
 export GLITCH_TITLE_ID="title_..."
 ```
 
+### Save your token once
+
+You do not have to keep the token in your MCP client config. The local adapter
+can store it on your machine and use it on every later run and reconnect:
+
+```bash
+npx -y glitch-mcp login            # paste the token (input hidden); add --title-id <id> to set a default game
+npx -y glitch-mcp credentials      # where the token comes from, with a redacted hint (never the token)
+npx -y glitch-mcp logout           # forget the saved token and default game
+```
+
+Or let your AI do it during setup: it calls `glitch_credential_status` first and,
+only when no token is saved, asks you once and calls `glitch_save_credentials`.
+
+- **Where:** macOS Keychain (service `glitch-mcp`), the Linux Secret Service
+  keyring through `secret-tool` (GNOME Keyring, KWallet), or on Windows a
+  DPAPI-encrypted value in `%APPDATA%\glitch-mcp\credentials.json`. When no OS
+  store is available it falls back to `$XDG_CONFIG_HOME/glitch-mcp/credentials.json`
+  (default `~/.config/glitch-mcp/credentials.json`), mode 0600 in a 0700 folder; a
+  copy other users can read is ignored with a warning.
+- **Per API base URL:** staging and production tokens never collide. The default
+  game (`glitch_select_title` or `--title-id`) is saved the same way.
+- **Order:** `GLITCH_API_TOKEN` / `GLITCH_MCP_TOKEN` (and `GLITCH_TITLE_ID`) in the
+  environment always win, so existing setups behave exactly as before; then the
+  saved token; then none (your AI asks once and saves it).
+- `GLITCH_MCP_CREDENTIAL_BACKEND` picks the store: `auto` (default), `keychain`,
+  `secret-service`, `dpapi`, `file`, or `none` to turn local storage off.
+- Only the local stdio adapter stores tokens. The HTTP transport never reads or
+  writes the server's credential store.
+
 Title MCP tokens are still checked server-side for subscription, title access, scopes, rate limits, and action risk. Over the HTTP transport the adapter forwards each caller's own bearer token, so one hosted endpoint serves many developers safely. The local Node adapter supports optional protected-resource OAuth discovery but does not itself implement an authorization server. The production hosted connector at https://api.glitch.fun/mcp supports interactive Glitch account OAuth (authorization code with PKCE, CIMD and dynamic client registration). OAuth clients receive a separate granular hosted tool catalog; title-scoped bearer tokens continue to use the full adapter. See [authentication](docs/auth.md) and [OpenAI distribution](distribution/openai/README.md).
 
 More detail: [docs/auth.md](docs/auth.md).
@@ -346,6 +376,9 @@ That command copies `prompts/glitch_*.md` into `.claude/commands`. Restart Claud
 ```bash
 glitch-mcp stdio
 glitch-mcp http --host 127.0.0.1 --port 3333
+glitch-mcp login [--title-id <id>] [--no-verify]
+glitch-mcp logout [--keep-title]
+glitch-mcp credentials
 glitch-mcp doctor
 glitch-mcp version
 ```
@@ -354,6 +387,8 @@ glitch-mcp version
 
 `http` is for local development and enterprise proxy scenarios. The canonical paid facade is still `https://api.glitch.fun/api`.
 
+`login` saves your Glitch MCP token in the OS credential store (or a 0600 file) so later runs need no token in the client config; `logout` removes it and `credentials` shows where the active token comes from. See [Save your token once](#save-your-token-once).
+
 `doctor` verifies the configured hosted service and token without printing the token.
 
 ## Tool Surface
@@ -361,6 +396,9 @@ glitch-mcp version
 The adapter exposes a guarded tool surface. Social primitives are discovered dynamically from the hosted backend so MCP clients and Glitch Agent use the same title-scoped capability contract:
 
 - `glitch_auth_status`
+- `glitch_credential_status` — where the token comes from (env, keychain, secret-service, dpapi or file) with a redacted hint; agents call it before asking for a token
+- `glitch_save_credentials` — save the developer's token (and default game) on this machine so it is never asked for again (local stdio only)
+- `glitch_forget_credentials` — remove the saved token and default game (`confirm=true`)
 - `glitch_list_titles`
 - `glitch_select_title`
 - `glitch_get_title_context`

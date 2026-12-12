@@ -6,6 +6,7 @@ import { createServer } from "node:http";
 import { createHash } from "node:crypto";
 import { GlitchMcpConfig } from "./config.js";
 import { GlitchClient } from "./glitchClient.js";
+import type { LocalCredentials } from "./localCredentials.js";
 import { GLITCH_SERVER_INSTRUCTIONS } from "./instructions.js";
 import { PROTECTED_RESOURCE_METADATA_PATH, protectedResourceMetadata, wwwAuthenticateHeader } from "./oauth.js";
 import { createFixedWindowRateLimiter } from "./rateLimit.js";
@@ -30,6 +31,13 @@ export interface CreateServerOptions {
    * filesystem from a tool argument. Ignored when an explicit client is supplied.
    */
   readonly localFileAccess?: boolean;
+
+  /**
+   * Local credential store (stdio only) behind glitch_credential_status,
+   * glitch_save_credentials and glitch_forget_credentials. Never passed by the
+   * HTTP transport. Ignored when an explicit client or authToken is supplied.
+   */
+  readonly localCredentials?: LocalCredentials;
 }
 
 export function createGlitchMcpServer(options: CreateServerOptions): McpServer {
@@ -50,7 +58,8 @@ export function createGlitchMcpServer(options: CreateServerOptions): McpServer {
     options.client ||
     new GlitchClient(options.config, undefined, undefined, {
       ...(options.authToken ? { authToken: options.authToken } : {}),
-      ...(options.localFileAccess === undefined ? {} : { allowLocalFileReads: options.localFileAccess })
+      ...(options.localFileAccess === undefined ? {} : { allowLocalFileReads: options.localFileAccess }),
+      ...(options.localCredentials && !options.authToken ? { localCredentials: options.localCredentials } : {})
     });
   registerGlitchTools(server, client);
   registerGlitchPrompts(server);
@@ -59,10 +68,15 @@ export function createGlitchMcpServer(options: CreateServerOptions): McpServer {
   return server;
 }
 
-export async function runStdioServer(config: GlitchMcpConfig): Promise<void> {
+export async function runStdioServer(config: GlitchMcpConfig, localCredentials?: LocalCredentials): Promise<void> {
   // stdio runs on the developer's own machine, so the upload tool may read local
   // files unless explicitly disabled via GLITCH_MCP_ALLOW_LOCAL_FILE_READS=false.
-  const server = createGlitchMcpServer({ config, localFileAccess: config.allowLocalFileReads ?? true });
+  // Pass the config returned by LocalCredentials.resolve so a stored token is used.
+  const server = createGlitchMcpServer({
+    config,
+    localFileAccess: config.allowLocalFileReads ?? true,
+    ...(localCredentials ? { localCredentials } : {})
+  });
   const transport = new StdioServerTransport();
   await server.connect(transport);
 }

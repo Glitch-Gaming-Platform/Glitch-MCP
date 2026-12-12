@@ -9,7 +9,7 @@ The implemented public distribution path uses the local MCP adapter plus the hos
 1. Developer subscribes in the Glitch browser UI.
 2. Developer opens the title security/subscription interface.
 3. Glitch creates a title-scoped MCP token and shows the full token once.
-4. Developer sets `GLITCH_API_TOKEN` and `GLITCH_TITLE_ID` in Codex, Cursor, Claude Code, or another MCP client.
+4. Developer sets `GLITCH_API_TOKEN` and `GLITCH_TITLE_ID` in Codex, Cursor, Claude Code, or another MCP client, or saves the token once on their machine with `npx -y glitch-mcp login` (or lets the AI call `glitch_save_credentials` during setup) so it never has to be pasted again.
 5. The public adapter calls `https://api.glitch.fun/api/mcp/v1`.
 6. Every MCP tool call re-checks auth, subscription, title access, scope, risk, and rate limits.
 
@@ -52,7 +52,7 @@ Token verification still happens at the hosted Glitch facade — the adapter onl
 
 The adapter never trusts a credential locally — it forwards one to the hosted facade, which performs every check.
 
-- **stdio mode** (one developer, one process): the token comes from `GLITCH_API_TOKEN` / `GLITCH_MCP_TOKEN` and is sent as `Authorization: Bearer <token>` on every hosted call.
+- **stdio mode** (one developer, one process): the token comes from `GLITCH_API_TOKEN` / `GLITCH_MCP_TOKEN` when set; otherwise from the token saved on this machine for the configured `GLITCH_API_BASE_URL` (by `glitch-mcp login` or the `glitch_save_credentials` tool), read from the macOS Keychain, the Linux Secret Service, a Windows DPAPI-encrypted value, or a 0600 file under `$XDG_CONFIG_HOME/glitch-mcp/` (`%APPDATA%\glitch-mcp\` on Windows). It is sent as `Authorization: Bearer <token>` on every hosted call. The default title follows the same order (`GLITCH_TITLE_ID`, then the saved default). Env values always win, so existing configurations are unchanged. `GLITCH_MCP_CREDENTIAL_BACKEND=none` turns local storage off.
 - **Streamable HTTP mode** (`glitch-mcp http`, multi-caller): the adapter reads the **incoming request's** `Authorization: Bearer` header and forwards *that* token to Glitch for the duration of the request. This makes the HTTP transport multi-tenant safe — each caller authenticates as themselves rather than sharing the operator's configured token. If a request omits the header, HTTP always returns 401; it never inherits a server operator token.
 
 In both modes the resolved bearer is the only thing sent upstream; the facade re-checks subscription, title scope, abilities, risk, and rate limits on every call.
