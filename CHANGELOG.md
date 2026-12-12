@@ -1,10 +1,25 @@
 # Changelog
 
-## Unreleased
+## 0.15.0 — December 12, 2026
 
+- Multiplayer settings and health from the MCP: new `glitch_get_multiplayer_settings`,
+  `glitch_update_multiplayer_settings` (needs `confirm: true`), `glitch_get_multiplayer_health`
+  and `glitch_issue_test_ice_servers`. They mirror the hosted connector's
+  `get_multiplayer_settings`, `update_multiplayer_settings`, `get_multiplayer_health` and
+  `issue_test_ice_servers`.
+- `glitch_list_multiplayer_lobbies` now reads the developer view (hosted
+  `list_multiplayer_lobbies`): open lobbies unless `state` is given, with host, `host_epoch`,
+  last migration and `ended_reason`, returned as `{ count, items }`.
+- The bundled multiplayer integration guide notes, server instructions and tool reference
+  cover verified player session tokens, realtime lobby events with polling fallback,
+  per-player ICE/TURN, host migration with snapshots, rate limits and the identity_mode
+  migration.
+- New games start in `identity_mode` `verified_preferred`, so builds that send only
+  `player_id` keep working; switch a game to `verified_required` once
+  `glitch_get_multiplayer_health` shows `unverified_share` near 0.
 - Multiplayer guide: `X-RateLimit-Reset` is sent only with 429s (with
   `Retry-After`); every response carries `X-RateLimit-Limit` and
-  `X-RateLimit-Remaining`.
+  `X-RateLimit-Remaining`. The per-title ceiling adds `limit_scope: "title"`.
 
 ## 0.14.2 — December 11, 2026
 

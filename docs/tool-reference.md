@@ -1636,6 +1636,43 @@ must never ship in a game.
 - The returned `data.id` is the install id that cloud save, progression,
   `glitch_validate_install` and telemetry use.
 
+## Multiplayer
+
+Games identify players with a Glitch-signed player session token (PST) sent as
+`X-Glitch-Player-Token`, get lobby events over realtime with a polling
+fallback, get per-player STUN/TURN from `POST /titles/{title_id}/multiplayer/ice-servers`,
+and survive a lost host through heartbeats, `host_epoch` fencing and snapshots.
+Read `glitch_get_integration_guide` with `guide: multiplayer` before writing
+multiplayer code. These tools manage and check it:
+
+- `glitch_get_multiplayer_settings` (read): `identity_mode`
+  (`legacy|verified_preferred|verified_required`), `realtime_enabled`,
+  `turn_enabled`, `ice_transport_policy` (`all|relay`),
+  `relay_quota_gb_per_month`, `host_loss_seconds` (5-120),
+  `auto_host_migration`, `snapshot_max_bytes` (1 KB - 1 MB),
+  `title_requests_per_minute`, what each does, whether realtime and TURN are
+  available on the platform, and the per-player rate limits.
+- `glitch_update_multiplayer_settings` (confirm): only the fields sent change.
+  Games created after verified identity shipped start at `verified_required`;
+  older games start at `verified_preferred` (unverified calls still work but are
+  flagged). Switch to `verified_required` once `unverified_share` in health is
+  near 0, or older builds get 401 `player_token_required`.
+- `glitch_get_multiplayer_health` (read, `hours` 1-720): direct / relay / failed
+  connection shares, `identity_requests` and `unverified_share`, active lobbies,
+  host migrations, matches ended by host loss, 429s by scope
+  (`player|ip|title`) and relay usage against the monthly allowance.
+- `glitch_list_multiplayer_lobbies` (read): open lobbies unless `state` is
+  given, filters `region`, `game_mode`, `map_name`, `lobby_type`, `limit`
+  (1-200); each with members, owner (host), `host_epoch`, last migration and
+  `ended_reason`. (Before 0.15.0 this listed joinable lobbies from the game
+  route and returned a plain array.)
+- `glitch_issue_test_ice_servers` (read): STUN/TURN URLs, providers,
+  `relay_available` and the reason when not, UDP/TCP/TLS-443 coverage, TTL.
+  Credentials are redacted.
+- `glitch_create_multiplayer_lobby`, `glitch_browse_multiplayer_servers`,
+  `glitch_list_multiplayer_realms`: try the player-facing control plane as the
+  developer.
+
 ## Playtesting
 
 Glitch playtesters are players who signed up to test games. Each playtest is one

@@ -3100,20 +3100,95 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
   defineTool(
     "glitch_list_multiplayer_lobbies",
     "List Multiplayer Lobbies",
-    "List joinable multiplayer lobbies for the title's game, with optional region/mode/map/type filters.",
-    z.object({ ...optionalTitleShape, region: z.string().optional(), game_mode: z.string().optional(), map_name: z.string().optional(), lobby_type: z.enum(["public", "invisible", "friends_only", "private"]).optional(), limit: z.number().int().min(1).max(100).optional() }),
+    "List the game's multiplayer lobbies (open ones unless state is given), newest activity first, with optional region/mode/map/type filters: state, members, owner (host) player id, host_epoch, last host migration, why it ended, region, mode, map and assigned server.",
+    z.object({ ...optionalTitleShape, state: z.enum(["waiting", "ready", "in_game", "closed"]).optional(), region: z.string().max(64).optional(), game_mode: z.string().max(64).optional(), map_name: z.string().max(128).optional(), lobby_type: z.enum(["public", "invisible", "friends_only", "private"]).optional(), limit: z.number().int().min(1).max(200).optional() }),
     true,
     async (client, input) => {
       const titleId = client.resolveTitleId(input.title_id);
-      const data = await client.listMultiplayerLobbies(titleId, omitUndefined({ region: input.region, game_mode: input.game_mode, map_name: input.map_name, lobby_type: input.lobby_type, limit: input.limit }));
-      return toolSuccess({ title: "Multiplayer lobbies", summary: "Joinable lobbies for this title.", data, links: [{ name: "Open multiplayer", url: client.dashboardUrl("title", { titleId }) }] });
+      const data = await client.listMultiplayerLobbies(titleId, omitUndefined({ state: input.state, region: input.region, game_mode: input.game_mode, map_name: input.map_name, lobby_type: input.lobby_type, limit: input.limit }));
+      return toolSuccess({ title: "Multiplayer lobbies", summary: "Lobbies for this title with host and migration details.", data, links: [{ name: "Open multiplayer", url: client.dashboardUrl("title", { titleId }) }] });
+    }
+  ),
+
+  defineTool(
+    "glitch_get_multiplayer_settings",
+    "Get Multiplayer Settings",
+    "Read the game's multiplayer settings with what each does: identity_mode (legacy, verified_preferred, verified_required), realtime push, TURN relay, ICE transport policy, monthly relay allowance (GB), host-loss seconds, automatic host migration, snapshot size cap and the per-title request ceiling, plus whether realtime and TURN are available on the platform and the per-player rate limits.",
+    z.object({ ...optionalTitleShape }),
+    true,
+    async (client, input) => {
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.getMultiplayerSettings(titleId);
+      return toolSuccess({ title: "Multiplayer settings", summary: "Identity mode, realtime, relay, host migration, snapshot and rate-limit settings.", data });
+    }
+  ),
+
+  defineTool(
+    "glitch_update_multiplayer_settings",
+    "Update Multiplayer Settings",
+    "Change the game's multiplayer settings. Only the fields you send change. identity_mode=verified_required makes every player call need a player session token (X-Glitch-Player-Token); builds that still send only player_id get 401 player_token_required, so check glitch_get_multiplayer_health (unverified_share near 0) first. ice_transport_policy=relay hides player IPs but sends all traffic through the relay.",
+    z.object({
+      ...optionalTitleShape,
+      identity_mode: z.enum(["legacy", "verified_preferred", "verified_required"]).optional(),
+      realtime_enabled: z.boolean().optional(),
+      turn_enabled: z.boolean().optional(),
+      ice_transport_policy: z.enum(["all", "relay"]).optional(),
+      relay_quota_gb_per_month: z.number().min(0).optional().describe("Monthly relay allowance in GB."),
+      host_loss_seconds: z.number().int().min(5).max(120).optional(),
+      auto_host_migration: z.boolean().optional(),
+      snapshot_max_bytes: z.number().int().min(1024).max(1048576).optional(),
+      title_requests_per_minute: z.number().int().min(60).optional().describe("Per-title circuit breaker. Can only lower the platform ceiling."),
+      confirm: z.boolean().default(false).describe("Must be true. Changes how every player of the game connects.")
+    }),
+    false,
+    async (client, input) => {
+      requireConfirmation(input.confirm, "Updating multiplayer settings");
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.updateMultiplayerSettings(titleId, omitUndefined({
+        identity_mode: input.identity_mode,
+        realtime_enabled: input.realtime_enabled,
+        turn_enabled: input.turn_enabled,
+        ice_transport_policy: input.ice_transport_policy,
+        relay_quota_gb_per_month: input.relay_quota_gb_per_month,
+        host_loss_seconds: input.host_loss_seconds,
+        auto_host_migration: input.auto_host_migration,
+        snapshot_max_bytes: input.snapshot_max_bytes,
+        title_requests_per_minute: input.title_requests_per_minute
+      }));
+      return toolSuccess({ title: "Multiplayer settings updated", summary: "Saved. Players see the change on their next request.", data });
+    }
+  ),
+
+  defineTool(
+    "glitch_get_multiplayer_health",
+    "Get Multiplayer Health",
+    "Measured multiplayer health for the last N hours: share of peer connections that went direct, through the relay or failed; verified vs unverified player requests (unverified_share); active lobbies and members; host migrations and matches ended because the host was lost; 429 responses by scope (player, ip, title); relay usage against the monthly allowance; identity mode and whether realtime and TURN are on.",
+    z.object({ ...optionalTitleShape, hours: z.number().int().min(1).max(720).optional().describe("Window, default 24.") }),
+    true,
+    async (client, input) => {
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.getMultiplayerHealth(titleId, omitUndefined({ hours: input.hours }));
+      return toolSuccess({ title: "Multiplayer health", summary: "Connection outcomes, relay usage, migrations, throttling and identity verification.", data });
+    }
+  ),
+
+  defineTool(
+    "glitch_issue_test_ice_servers",
+    "Test ICE/TURN Servers",
+    "Check the game's ICE/TURN setup: issues ICE servers for a throwaway test player and shows the STUN and TURN URLs, providers, whether relay is available (and why not), UDP/TCP/TLS-443 coverage, TTL and refresh time. TURN credentials are redacted; games get real ones per player from POST /titles/{title_id}/multiplayer/ice-servers.",
+    z.object({ ...optionalTitleShape }),
+    true,
+    async (client, input) => {
+      const titleId = client.resolveTitleId(input.title_id);
+      const data = await client.issueTestIceServers(titleId);
+      return toolSuccess({ title: "ICE/TURN check", summary: "STUN/TURN coverage for this game (credentials redacted).", data });
     }
   ),
 
   defineTool(
     "glitch_create_multiplayer_lobby",
     "Create Multiplayer Lobby",
-    "Create a multiplayer lobby and insert the owner as the first member. player_id is required for title-token use.",
+    "Create a test multiplayer lobby as the developer and insert the owner as the first member. player_id names the owner (title administrators may act as any player for testing; shipped game clients use a player session token instead).",
     z.object({ ...optionalTitleShape, player_id: z.string().min(1).max(128), display_name: z.string().max(128).optional(), max_members: z.number().int().min(1).max(250).optional(), region: z.string().optional(), game_mode: z.string().optional(), map_name: z.string().optional(), lobby_type: z.enum(["public", "invisible", "friends_only", "private"]).optional(), metadata: z.record(z.string(), z.unknown()).optional() }),
     false,
     async (client, input) => {

@@ -1038,8 +1038,25 @@ export class GlitchClient {
    */
 
   // --- Multiplayer ---
+  /** Developer view of the game's lobbies (open ones unless state is given), with host epoch and migration info. */
   async listMultiplayerLobbies(titleId: string, query?: JsonObject): Promise<JsonObject> {
-    return this.http.get<JsonObject>(`/titles/${segment(titleId)}/multiplayer/lobbies`, query);
+    return this.http.get<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/multiplayer/lobbies`, query);
+  }
+
+  async getMultiplayerSettings(titleId: string): Promise<JsonObject> {
+    return this.http.get<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/multiplayer/settings`);
+  }
+
+  async updateMultiplayerSettings(titleId: string, body: JsonObject): Promise<JsonObject> {
+    return this.http.put<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/multiplayer/settings`, { ...body, confirm: true });
+  }
+
+  async getMultiplayerHealth(titleId: string, query?: JsonObject): Promise<JsonObject> {
+    return this.http.get<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/multiplayer/health`, query);
+  }
+
+  async issueTestIceServers(titleId: string): Promise<JsonObject> {
+    return this.http.post<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/multiplayer/test-ice-servers`, {});
   }
 
   async createMultiplayerLobby(titleId: string, body: JsonObject): Promise<JsonObject> {
