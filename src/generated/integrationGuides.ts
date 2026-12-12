@@ -722,6 +722,1330 @@ var BLOCKED_IFRAME_QUERY_KEYS = new Set([
 	"next"
 ]);
 //#endregion
+//#region ../Glitch-React-Frontend/src/templates/marketing/component/section/titles/multiplayer_endpoints.js
+/**
+* Multiplayer API map shared by the Multiplayer admin page, its LLM export and
+* the Glitch MCP integration guides. Plain data only: no React imports.
+*/
+var MULTIPLAYER_ENDPOINTS = [
+	{
+		name: "Search lobbies",
+		method: "GET",
+		path: "/titles/{title_id}/multiplayer/lobbies",
+		event: "Before lobby.joined",
+		notes: "Filters public/invisible joinable lobbies by region, mode, map, type, and skill band."
+	},
+	{
+		name: "Create lobby",
+		method: "POST",
+		path: "/titles/{title_id}/multiplayer/lobbies",
+		event: "lobby.created",
+		notes: "Creates a party/lobby and inserts the owner as the first member."
+	},
+	{
+		name: "Join lobby",
+		method: "POST",
+		path: "/titles/{title_id}/multiplayer/lobbies/{lobby_id}/join",
+		event: "lobby.joined",
+		notes: "Idempotently joins or refreshes a member record."
+	},
+	{
+		name: "Leave lobby",
+		method: "POST",
+		path: "/titles/{title_id}/multiplayer/lobbies/{lobby_id}/leave",
+		event: "lobby.left",
+		notes: "Transfers owner or closes the lobby if everyone left."
+	},
+	{
+		name: "Assign server",
+		method: "POST",
+		path: "/titles/{title_id}/multiplayer/lobbies/{lobby_id}/server",
+		event: "lobby.server_assigned",
+		notes: "Owner-only handoff from lobby to registered game server."
+	},
+	{
+		name: "Lobby messages",
+		method: "GET/POST",
+		path: "/titles/{title_id}/multiplayer/lobbies/{lobby_id}/messages",
+		event: "lobby.message_sent",
+		notes: "Low-bandwidth control plane. Do not send gameplay or voice data here."
+	},
+	{
+		name: "List voice rooms",
+		method: "GET",
+		path: "/titles/{title_id}/multiplayer/voice/rooms",
+		event: "Voice room discovery",
+		notes: "Find lobby, server, party, or proximity voice rooms before joining."
+	},
+	{
+		name: "Create voice room",
+		method: "POST",
+		path: "/titles/{title_id}/multiplayer/voice/rooms",
+		event: "voice.room_created",
+		notes: "Creates a voice room and returns a participant voice_token for the owner."
+	},
+	{
+		name: "Join voice room",
+		method: "POST",
+		path: "/titles/{title_id}/multiplayer/voice/rooms/{voice_room_id}/join",
+		event: "voice.joined",
+		notes: "Idempotently joins a participant and returns a rotated voice_token."
+	},
+	{
+		name: "Voice heartbeat",
+		method: "POST",
+		path: "/multiplayer/voice/heartbeat",
+		event: "voice.heartbeat",
+		notes: "Participant-token route for mute/deafen/speaking state and TTL refresh."
+	},
+	{
+		name: "Voice packet",
+		method: "POST",
+		path: "/multiplayer/voice/packets",
+		event: "voice.packet_sent",
+		notes: "Sends Opus/audio, WebRTC signaling, or control packets. 16KB audio cap; 4KB non-audio cap."
+	},
+	{
+		name: "Poll voice packets",
+		method: "POST",
+		path: "/multiplayer/voice/poll",
+		event: "voice.packet_polled",
+		notes: "Polls ordered packets after a sequence. Defaults to excluding packets sent by the caller."
+	},
+	{
+		name: "Leave voice",
+		method: "POST",
+		path: "/multiplayer/voice/leave",
+		event: "voice.left",
+		notes: "Idempotently marks the participant left, transfers owner when possible, and closes empty rooms."
+	},
+	{
+		name: "Browse servers",
+		method: "GET",
+		path: "/titles/{title_id}/multiplayer/servers",
+		event: "Server browser refresh",
+		notes: "Returns public, fresh, non-full, available servers by default."
+	},
+	{
+		name: "Register server",
+		method: "POST",
+		path: "/titles/{title_id}/multiplayer/servers",
+		event: "server.registered",
+		notes: "Returns the one-time server_token. Store it only on the server process."
+	},
+	{
+		name: "Server heartbeat",
+		method: "POST",
+		path: "/titles/{title_id}/multiplayer/servers/{server_id}/heartbeat",
+		event: "server.heartbeat",
+		notes: "Dedicated server-token route. Call every 30-60 seconds."
+	},
+	{
+		name: "Reserve server",
+		method: "POST",
+		path: "/titles/{title_id}/multiplayer/servers/{server_id}/reserve",
+		event: "server.reserved",
+		notes: "Creates a short-lived connection reservation and returns reservation_token."
+	},
+	{
+		name: "Session heartbeat",
+		method: "POST",
+		path: "/multiplayer/sessions/heartbeat",
+		event: "session.heartbeat",
+		notes: "Keeps a reservation active while connecting or playing."
+	},
+	{
+		name: "Release session",
+		method: "POST",
+		path: "/multiplayer/sessions/release",
+		event: "session.released",
+		notes: "Releases capacity on disconnect or failed connect."
+	},
+	{
+		name: "Issue auth ticket",
+		method: "POST",
+		path: "/titles/{title_id}/multiplayer/auth-tickets",
+		event: "auth_ticket.issued",
+		notes: "Creates a short-lived player proof for P2P or dedicated server validation."
+	},
+	{
+		name: "Validate auth ticket",
+		method: "POST",
+		path: "/titles/{title_id}/multiplayer/auth-tickets/validate",
+		event: "auth_ticket.validated",
+		notes: "Trusted title/user validation. Set consume=true for one-time tickets."
+	},
+	{
+		name: "Server ticket validate",
+		method: "POST",
+		path: "/titles/{title_id}/multiplayer/servers/{server_id}/auth-tickets/validate",
+		event: "auth_ticket.validated",
+		notes: "Dedicated server-token validation endpoint."
+	},
+	{
+		name: "Favorites/history",
+		method: "GET/POST/DELETE",
+		path: "/titles/{title_id}/multiplayer/favorites",
+		event: "favorite.upserted",
+		notes: "Steam-like favorite and recent server entries."
+	},
+	{
+		name: "Player identity (guest)",
+		method: "POST",
+		path: "/titles/{title_id}/multiplayer/identity/guest",
+		event: "identity.issued",
+		notes: "Issues a guest Player Session Token (PST) bound to an install_id and the client proof key. Store the returned guest_secret."
+	},
+	{
+		name: "Player identity (account)",
+		method: "POST",
+		path: "/titles/{title_id}/multiplayer/identity/account",
+		event: "identity.issued",
+		notes: "Issues an account PST from the player's Glitch user JWT; can link an earlier guest id."
+	},
+	{
+		name: "Login handoff / claim",
+		method: "POST",
+		path: "/titles/{title_id}/multiplayer/identity/handoffs",
+		extraPaths: ["/identity/claim"],
+		event: "identity.issued",
+		notes: "A signed-in Glitch page creates a one-time claim code; the game exchanges it at /identity/claim for a PST."
+	},
+	{
+		name: "Refresh PST",
+		method: "POST",
+		path: "/titles/{title_id}/multiplayer/identity/refresh",
+		event: "identity.refreshed",
+		notes: "New PST from the current one plus a proof-of-possession signature. Refresh before refresh_before."
+	},
+	{
+		name: "Verify a peer's PST",
+		method: "POST",
+		path: "/titles/{title_id}/multiplayer/identity/verify",
+		event: "peer.verified",
+		notes: "Checks another player's PST, nonce proof and ban status before accepting their gameplay input."
+	},
+	{
+		name: "JWKS",
+		method: "GET",
+		path: "/titles/{title_id}/multiplayer/.well-known/jwks.json",
+		event: "key rotation",
+		notes: "Public keys to verify PSTs offline. Cache 5 minutes; refetch on an unknown kid."
+	},
+	{
+		name: "ICE servers",
+		method: "POST",
+		path: "/titles/{title_id}/multiplayer/ice-servers",
+		event: "before RTCPeerConnection",
+		notes: "Per-player STUN/TURN credentials for WebRTC. Fetch again before refresh_at."
+	},
+	{
+		name: "Lobby heartbeat",
+		method: "POST",
+		path: "/titles/{title_id}/multiplayer/lobbies/{lobby_id}/heartbeat",
+		event: "presence / host loss",
+		notes: "Member presence; the host sends as_host and host_epoch. Missing host heartbeats trigger host migration."
+	},
+	{
+		name: "Lobby events",
+		method: "GET",
+		path: "/titles/{title_id}/multiplayer/lobbies/{lobby_id}/events",
+		event: "polling fallback / catch-up",
+		notes: "Ordered lobby events after a sequence, with ETag/304. Use when realtime is off and after every reconnect."
+	},
+	{
+		name: "Upload snapshot",
+		method: "POST",
+		path: "/titles/{title_id}/multiplayer/lobbies/{lobby_id}/snapshots",
+		event: "host checkpoint",
+		notes: "Host-only state snapshot, fenced by host_epoch, so a new host can resume."
+	},
+	{
+		name: "Latest snapshot",
+		method: "GET",
+		path: "/titles/{title_id}/multiplayer/lobbies/{lobby_id}/snapshots/latest",
+		event: "host.migrated",
+		notes: "Lobby members read the latest snapshot after a host change."
+	},
+	{
+		name: "Connectivity report",
+		method: "POST",
+		path: "/titles/{title_id}/multiplayer/lobbies/{lobby_id}/connectivity",
+		event: "after each connect attempt",
+		notes: "Reports direct/relay/failed per peer and sets the reachability_score used to pick a new host."
+	},
+	{
+		name: "Kick / invite",
+		method: "POST",
+		path: "/titles/{title_id}/multiplayer/lobbies/{lobby_id}/kick",
+		extraPaths: ["/invite"],
+		event: "lobby.kicked / lobby.invite",
+		notes: "The host removes a member (/kick); any member invites a player over realtime (/invite)."
+	},
+	{
+		name: "Realtime negotiate",
+		method: "POST",
+		path: "/titles/{title_id}/multiplayer/realtime/negotiate",
+		event: "before WebSocket connect",
+		notes: "WebSocket URL and token for the lobby, voice, zone or instance groups you belong to; polling fallback when realtime is not configured."
+	},
+	{
+		name: "Settings / health (admin)",
+		method: "GET/PUT, GET",
+		path: "/titles/{title_id}/multiplayer/settings",
+		extraPaths: ["/health"],
+		event: "developer tooling",
+		notes: "Per-game identity, realtime, TURN, host migration and request-ceiling settings (/settings) and health (/health). Admin JWT."
+	}
+];
+/**
+* Field-level request/response reference for every endpoint in the API Map.
+*
+* Keyed by the endpoint `name` above. Each field is a tuple:
+*   [ fieldName, type, required (boolean), description ]
+* `req` (request) fields are what you send; `res` (response) fields are what you
+* get back. For title-token clients, `player_id` is required on player-scoped
+* calls; with a user JWT it defaults to the authenticated user.
+*/
+var MULTIPLAYER_ENDPOINT_FIELDS = {
+	"Search lobbies": {
+		note: "Query-string parameters. Exact-match filters except skill_band, which is used for near-sorting.",
+		req: [
+			[
+				"region",
+				"string",
+				false,
+				"Filter by region, e.g. \"us-central\"."
+			],
+			[
+				"game_mode",
+				"string",
+				false,
+				"Developer-defined mode, e.g. \"ranked_duos\"."
+			],
+			[
+				"map_name",
+				"string",
+				false,
+				"Developer-defined map filter."
+			],
+			[
+				"lobby_type",
+				"enum(public|invisible|friends_only|private)",
+				false,
+				"Visibility filter."
+			],
+			[
+				"skill_band",
+				"integer",
+				false,
+				"Target skill/rating used to sort nearest matches first."
+			],
+			[
+				"limit",
+				"integer (1-100)",
+				false,
+				"Max lobbies to return. Default 50."
+			]
+		],
+		res: [
+			[
+				"data",
+				"Lobby[]",
+				"Array of joinable, non-expired lobbies."
+			],
+			[
+				"data[].id",
+				"uuid",
+				"Lobby id to pass to join/leave/messages."
+			],
+			[
+				"data[].member_count / max_members",
+				"integer",
+				"Current vs maximum members."
+			],
+			[
+				"data[].state",
+				"enum(waiting|ready|in_game|closed)",
+				"Lobby lifecycle state."
+			]
+		]
+	},
+	"Create lobby": {
+		req: [
+			[
+				"player_id",
+				"string (≤128)",
+				false,
+				"Stable player id. Required for title-token clients."
+			],
+			[
+				"display_name",
+				"string (≤128)",
+				false,
+				"Owner display name shown to members."
+			],
+			[
+				"lobby_type",
+				"enum(public|invisible|friends_only|private)",
+				false,
+				"Default \"public\"."
+			],
+			[
+				"max_members",
+				"integer (1-250)",
+				false,
+				"Capacity. Default 8."
+			],
+			[
+				"region",
+				"string",
+				false,
+				"Region tag for search filtering."
+			],
+			[
+				"game_mode",
+				"string",
+				false,
+				"Developer-defined mode."
+			],
+			[
+				"map_name",
+				"string",
+				false,
+				"Developer-defined map."
+			],
+			[
+				"skill_band",
+				"integer",
+				false,
+				"Skill/rating bucket for matchmaking."
+			],
+			[
+				"metadata",
+				"object",
+				false,
+				"Arbitrary searchable key/values."
+			],
+			[
+				"expires_at",
+				"ISO datetime",
+				false,
+				"When the lobby auto-expires. Default +2h."
+			]
+		],
+		res: [[
+			"data",
+			"Lobby",
+			"Created lobby with the owner inserted as first member."
+		], [
+			"data.owner_player_id",
+			"string",
+			"The creating player becomes the owner."
+		]]
+	},
+	"Join lobby": {
+		req: [
+			[
+				"player_id",
+				"string (≤128)",
+				false,
+				"Joining player id. Required for title-token clients."
+			],
+			[
+				"display_name",
+				"string (≤128)",
+				false,
+				"Name shown to other members."
+			],
+			[
+				"ready",
+				"boolean",
+				false,
+				"Initial ready state."
+			],
+			[
+				"member_data",
+				"object",
+				false,
+				"Per-member payload (character, rank, etc.)."
+			]
+		],
+		res: [[
+			"data",
+			"LobbyMember",
+			"The joined/refreshed member record."
+		], [
+			"data.status",
+			"enum(joined|left|disconnected|kicked|banned)",
+			"Membership status."
+		]]
+	},
+	"Leave lobby": {
+		req: [[
+			"player_id",
+			"string (≤128)",
+			false,
+			"Leaving player id. Required for title-token clients."
+		]],
+		res: [[
+			"data",
+			"LobbyMember | null",
+			"Member marked left, or null if not present. Owner may transfer."
+		]]
+	},
+	"Assign server": {
+		note: "Owner-only. Hands the lobby off to a registered game server.",
+		req: [
+			[
+				"player_id",
+				"string",
+				false,
+				"Must be the lobby owner. Required for title-token clients."
+			],
+			[
+				"server_id",
+				"uuid",
+				true,
+				"A server registered to this title."
+			],
+			[
+				"state",
+				"enum(waiting|ready|in_game|closed)",
+				false,
+				"New lobby state. Default \"ready\"."
+			],
+			[
+				"joinable",
+				"boolean",
+				false,
+				"Usually set false at handoff. Default false."
+			]
+		],
+		res: [[
+			"data",
+			"Lobby",
+			"Lobby with server_id set."
+		]]
+	},
+	"Lobby messages": {
+		note: "GET lists messages; POST sends one. Low-bandwidth control plane only (≤4KB payload).",
+		req: [
+			[
+				"after_sequence",
+				"integer (GET)",
+				false,
+				"Return messages after this sequence number."
+			],
+			[
+				"limit",
+				"integer (GET)",
+				false,
+				"Max messages to return. Default 50."
+			],
+			[
+				"player_id",
+				"string (POST)",
+				false,
+				"Sender id. Must be a joined member. Required for title-token clients."
+			],
+			[
+				"message_type",
+				"enum(chat|binary|system|ready|invite|kick|voice) (POST)",
+				false,
+				"Default \"chat\"."
+			],
+			[
+				"payload",
+				"object/any (POST)",
+				true,
+				"Message body. JSON-encoded size must be ≤4KB."
+			]
+		],
+		res: [[
+			"data",
+			"Message | Message[]",
+			"Single created message (POST) or ordered list (GET)."
+		], [
+			"data.sequence",
+			"integer",
+			"Monotonic per-lobby ordering number."
+		]]
+	},
+	"List voice rooms": {
+		note: "Query-string filters for discovering rooms before joining.",
+		req: [
+			[
+				"lobby_id",
+				"uuid",
+				false,
+				"Only rooms attached to this lobby."
+			],
+			[
+				"server_id",
+				"uuid",
+				false,
+				"Only rooms attached to this server."
+			],
+			[
+				"topology",
+				"enum(lobby|server|party|proximity)",
+				false,
+				"Room topology filter."
+			],
+			[
+				"region",
+				"string",
+				false,
+				"Region filter."
+			],
+			[
+				"limit",
+				"integer",
+				false,
+				"Max rooms. Default 50."
+			]
+		],
+		res: [[
+			"data",
+			"VoiceRoom[]",
+			"Active voice rooms for the title."
+		]]
+	},
+	"Create voice room": {
+		req: [
+			[
+				"player_id",
+				"string",
+				false,
+				"Owner id. Required for title-token clients."
+			],
+			[
+				"lobby_id",
+				"uuid",
+				false,
+				"Attach the room to a lobby."
+			],
+			[
+				"server_id",
+				"uuid",
+				false,
+				"Attach the room to a server."
+			],
+			[
+				"provider",
+				"enum(glitch_relay|external)",
+				false,
+				"Relay via Glitch or an external SFU. Default glitch_relay."
+			],
+			[
+				"topology",
+				"enum(lobby|server|party|proximity)",
+				false,
+				"How participants are grouped."
+			],
+			[
+				"codec",
+				"enum(opus|pcm16|aac)",
+				false,
+				"Audio codec. Default opus."
+			],
+			[
+				"sample_rate",
+				"integer",
+				false,
+				"Hz. Default 48000."
+			],
+			[
+				"bitrate",
+				"integer",
+				false,
+				"bps. Default 24000."
+			],
+			[
+				"frame_duration_ms",
+				"integer",
+				false,
+				"Default 20."
+			],
+			[
+				"channels",
+				"integer",
+				false,
+				"Default 1 (mono)."
+			],
+			[
+				"max_participants",
+				"integer",
+				false,
+				"Capacity. Default 16."
+			],
+			[
+				"ttl_minutes",
+				"integer",
+				false,
+				"Owner participant token TTL. Default 30."
+			]
+		],
+		res: [
+			[
+				"voice_room",
+				"VoiceRoom",
+				"Created room."
+			],
+			[
+				"participant",
+				"VoiceParticipant",
+				"Owner participant record."
+			],
+			[
+				"voice_token",
+				"string",
+				"Owner participant token — returned once, use for heartbeat/packets."
+			]
+		]
+	},
+	"Join voice room": {
+		req: [
+			[
+				"player_id",
+				"string",
+				false,
+				"Joining player id. Required for title-token clients."
+			],
+			[
+				"display_name",
+				"string",
+				false,
+				"Name shown in the room."
+			],
+			[
+				"ttl_minutes",
+				"integer",
+				false,
+				"Participant token TTL. Default 30."
+			]
+		],
+		res: [
+			[
+				"room",
+				"VoiceRoom",
+				"The room, refreshed."
+			],
+			[
+				"participant",
+				"VoiceParticipant",
+				"Your participant record."
+			],
+			[
+				"voice_token",
+				"string",
+				"Your rotated participant token (returned once)."
+			]
+		]
+	},
+	"Voice heartbeat": {
+		note: "Participant-token route (no title_id in path). Call on an interval to hold the slot.",
+		req: [
+			[
+				"voice_token",
+				"string",
+				true,
+				"Participant token from create/join."
+			],
+			[
+				"muted",
+				"boolean",
+				false,
+				"Mute state. Muted participants cannot send audio."
+			],
+			[
+				"deafened",
+				"boolean",
+				false,
+				"Deafen state."
+			],
+			[
+				"speaking",
+				"boolean",
+				false,
+				"Speaking indicator."
+			],
+			[
+				"last_sequence",
+				"integer",
+				false,
+				"Highest packet sequence the client has consumed."
+			],
+			[
+				"ttl_minutes",
+				"integer",
+				false,
+				"Refresh the participant TTL. Default 30."
+			]
+		],
+		res: [[
+			"data",
+			"VoiceParticipant",
+			"Updated participant with current mute/deafen/speaking."
+		]]
+	},
+	"Voice packet": {
+		note: "Participant-token route. Carries Opus audio, WebRTC signaling, or control frames.",
+		req: [
+			[
+				"voice_token",
+				"string",
+				true,
+				"Participant token."
+			],
+			[
+				"packet_type",
+				"enum(audio|speaking|mute_state|offer|answer|ice|control)",
+				false,
+				"Default \"audio\"."
+			],
+			[
+				"payload",
+				"string",
+				true,
+				"Base64/opaque payload. Audio ≤16KB, non-audio ≤4KB."
+			],
+			[
+				"duration_ms",
+				"integer",
+				false,
+				"Audio frame duration."
+			]
+		],
+		res: [[
+			"data",
+			"VoicePacket",
+			"Stored packet with its sequence number."
+		]]
+	},
+	"Poll voice packets": {
+		note: "Participant-token route. Fallback transport when you are not using sockets.",
+		req: [
+			[
+				"voice_token",
+				"string",
+				true,
+				"Participant token."
+			],
+			[
+				"after_sequence",
+				"integer",
+				false,
+				"Return packets after this sequence."
+			],
+			[
+				"limit",
+				"integer",
+				false,
+				"Max packets. Default 50."
+			],
+			[
+				"exclude_self",
+				"boolean",
+				false,
+				"Skip packets you sent. Default true."
+			]
+		],
+		res: [[
+			"data",
+			"VoicePacket[]",
+			"Ordered packets from other participants."
+		]]
+	},
+	"Leave voice": {
+		note: "Participant-token route.",
+		req: [[
+			"voice_token",
+			"string",
+			true,
+			"Participant token."
+		]],
+		res: [[
+			"data",
+			"VoiceParticipant",
+			"Participant marked left. Empty rooms close automatically."
+		]]
+	},
+	"Browse servers": {
+		note: "Query-string filters. Returns public, fresh, non-full, available servers by default.",
+		req: [
+			[
+				"region",
+				"string",
+				false,
+				"Region filter."
+			],
+			[
+				"build_version",
+				"string",
+				false,
+				"Match a specific build."
+			],
+			[
+				"secure",
+				"boolean",
+				false,
+				"Only VAC-style secure servers."
+			],
+			[
+				"include_private",
+				"boolean",
+				false,
+				"Include private/unavailable — title administrators only (else 403)."
+			],
+			[
+				"limit",
+				"integer",
+				false,
+				"Max servers. Default 50."
+			]
+		],
+		res: [[
+			"data",
+			"Server[]",
+			"Matching servers with host, ports, capacity, tags, and rules."
+		]]
+	},
+	"Register server": {
+		note: "Call from the server process. Returns a one-time server_token — store it only there.",
+		req: [
+			[
+				"name",
+				"string",
+				true,
+				"Human-readable server name."
+			],
+			[
+				"server_type",
+				"enum(dedicated|listen|relay)",
+				false,
+				"Default \"dedicated\"."
+			],
+			[
+				"region",
+				"string",
+				false,
+				"Region tag."
+			],
+			[
+				"build_version",
+				"string",
+				false,
+				"Build identifier."
+			],
+			[
+				"host",
+				"string",
+				false,
+				"Public host/IP clients connect to."
+			],
+			[
+				"game_port",
+				"integer (1-65535)",
+				false,
+				"Game traffic port."
+			],
+			[
+				"query_port",
+				"integer (1-65535)",
+				false,
+				"Query/A2S port."
+			],
+			[
+				"transport",
+				"enum(udp|tcp|webrtc|relay)",
+				false,
+				"Default \"udp\"."
+			],
+			[
+				"max_players",
+				"integer",
+				false,
+				"Capacity. Default 16."
+			],
+			[
+				"secure",
+				"boolean",
+				false,
+				"Anti-cheat/secure flag."
+			],
+			[
+				"password_protected",
+				"boolean",
+				false,
+				"Whether a password is required."
+			],
+			[
+				"private",
+				"boolean",
+				false,
+				"Hide from the public browser."
+			],
+			[
+				"tags",
+				"string[]",
+				false,
+				"Searchable tags."
+			],
+			[
+				"rules",
+				"object",
+				false,
+				"Server rules/cvars shown in the browser."
+			]
+		],
+		res: [[
+			"server",
+			"Server",
+			"Registered server record."
+		], [
+			"server_token",
+			"string",
+			"One-time server secret for heartbeat and ticket validation."
+		]]
+	},
+	"Server heartbeat": {
+		note: "Dedicated server-token route. Call every 30-60s or the server drops from the browser.",
+		req: [
+			[
+				"server_token",
+				"string",
+				true,
+				"Secret from register."
+			],
+			[
+				"status",
+				"enum(active|available|draining|offline)",
+				false,
+				"Default \"active\"."
+			],
+			[
+				"current_players",
+				"integer",
+				false,
+				"Live player count (≤ max_players)."
+			],
+			[
+				"bot_players",
+				"integer",
+				false,
+				"Bot count (counted toward capacity)."
+			],
+			[
+				"rules",
+				"object",
+				false,
+				"Updated rules/cvars."
+			],
+			[
+				"metadata",
+				"object",
+				false,
+				"Updated metadata."
+			]
+		],
+		res: [[
+			"data",
+			"Server",
+			"Refreshed server with new heartbeat timestamp."
+		]]
+	},
+	"Reserve server": {
+		req: [
+			[
+				"player_id",
+				"string",
+				false,
+				"Reserving player id. Required for title-token clients."
+			],
+			[
+				"lobby_id",
+				"uuid",
+				false,
+				"Associate the reservation with a lobby."
+			],
+			[
+				"ttl_minutes",
+				"integer",
+				false,
+				"Reservation lifetime. Default 5."
+			]
+		],
+		res: [[
+			"session",
+			"Session",
+			"Reservation with connection_payload (host, ports, transport)."
+		], [
+			"reservation_token",
+			"string",
+			"One-time token used for session heartbeat/release."
+		]]
+	},
+	"Session heartbeat": {
+		note: "Reservation-token route (no title_id in path).",
+		req: [
+			[
+				"reservation_token",
+				"string",
+				true,
+				"Token from reserve."
+			],
+			[
+				"state",
+				"enum(reserved|active)",
+				false,
+				"Transition to active once connected."
+			],
+			[
+				"ttl_minutes",
+				"integer",
+				false,
+				"Extend the reservation. Default 5."
+			]
+		],
+		res: [[
+			"data",
+			"Session",
+			"Updated session; capacity is recovered if it expires."
+		]]
+	},
+	"Release session": {
+		note: "Reservation-token route. Frees the server slot on disconnect/failed connect.",
+		req: [[
+			"reservation_token",
+			"string",
+			true,
+			"Token from reserve."
+		]],
+		res: [[
+			"data",
+			"Session",
+			"Session marked released; server capacity is returned."
+		]]
+	},
+	"Issue auth ticket": {
+		req: [
+			[
+				"player_id",
+				"string",
+				false,
+				"Player the ticket proves. Required for title-token clients."
+			],
+			[
+				"remote_identity",
+				"string",
+				false,
+				"Bind the ticket to a server/session identity to check on validate."
+			],
+			[
+				"ttl_minutes",
+				"integer",
+				false,
+				"Ticket lifetime. Default 10."
+			]
+		],
+		res: [[
+			"ticket",
+			"AuthTicket",
+			"Ticket record (status/expiry)."
+		], [
+			"auth_ticket",
+			"string",
+			"One-time ticket string the client sends to the server."
+		]]
+	},
+	"Validate auth ticket": {
+		req: [
+			[
+				"auth_ticket",
+				"string",
+				true,
+				"Ticket string issued to the player."
+			],
+			[
+				"remote_identity",
+				"string",
+				false,
+				"Must match the identity the ticket was bound to."
+			],
+			[
+				"consume",
+				"boolean",
+				false,
+				"Set true for one-time use (marks the ticket consumed)."
+			]
+		],
+		res: [[
+			"valid",
+			"boolean",
+			"True when the ticket is active and matches."
+		], [
+			"ticket",
+			"AuthTicket",
+			"The validated (optionally consumed) ticket."
+		]]
+	},
+	"Server ticket validate": {
+		note: "Dedicated server-token validation endpoint (server validates the player).",
+		req: [
+			[
+				"server_token",
+				"string",
+				true,
+				"Server secret from register."
+			],
+			[
+				"auth_ticket",
+				"string",
+				true,
+				"Ticket the connecting player presented."
+			],
+			[
+				"remote_identity",
+				"string",
+				false,
+				"Identity the ticket must match."
+			],
+			[
+				"consume",
+				"boolean",
+				false,
+				"One-time consume on success."
+			]
+		],
+		res: [[
+			"valid",
+			"boolean",
+			"Whether the player proof is accepted."
+		], [
+			"ticket",
+			"AuthTicket",
+			"The validated ticket."
+		]]
+	},
+	"Favorites/history": {
+		note: "Player-scoped. GET lists, POST upserts, DELETE removes /favorites/{favorite_id}.",
+		req: [
+			[
+				"player_id",
+				"string",
+				false,
+				"Owner of the favorite. Required for title-token clients."
+			],
+			[
+				"kind",
+				"enum(favorite|history)",
+				false,
+				"Favorite vs recent-history entry."
+			],
+			[
+				"server_id",
+				"uuid",
+				false,
+				"Registered server to favorite (or use host+game_port)."
+			],
+			[
+				"name",
+				"string",
+				false,
+				"Display name."
+			],
+			[
+				"host",
+				"string",
+				false,
+				"Direct host for community servers."
+			],
+			[
+				"game_port",
+				"integer",
+				false,
+				"Direct port for community servers."
+			],
+			[
+				"metadata",
+				"object",
+				false,
+				"Arbitrary key/values."
+			]
+		],
+		res: [[
+			"data",
+			"Favorite | Favorite[]",
+			"Upserted entry (POST) or list (GET)."
+		], [
+			"deleted",
+			"boolean",
+			"Returned true by DELETE."
+		]]
+	}
+};
+/**
+* Prose reference for the identity, realtime, ICE and host-migration endpoints,
+* rendered after the per-endpoint field lists in the multiplayer LLM guide.
+* Paths use {title_id} literally. Each entry: { heading, lines }.
+*/
+var MULTIPLAYER_ENDPOINT_REFERENCE = [
+	{
+		heading: "Identity: guest — POST `/titles/{title_id}/multiplayer/identity/guest`",
+		lines: ["Auth: title token. Request: `install_id` string (8–128) **required**; `public_jwk` object **required** (public Ed25519 OKP or P-256 EC JWK); `guest_secret` string (≤128, required after the first issue for this install); `display_name` string (≤64) optional.", "Response 201 `data`: `player_id`, `kind` \"guest\", `player_token`, `token_type` \"PST\", `expires_at`, `expires_in`, `refresh_before`, `header`, `jwks_url`, `guest_secret` (store the new value), `linked_player_id` (account id it was linked to, or null)."]
+	},
+	{
+		heading: "Identity: account — POST `/titles/{title_id}/multiplayer/identity/account`",
+		lines: ["Auth: the player's Glitch user JWT. Request: `public_jwk` **required**; `link_guest` { `install_id`, `guest_secret` } optional. Response 201 `data`: same as guest without `guest_secret`; `kind` \"account\". Errors: 401 `user_token_required`, 403 `guest_link_denied`."]
+	},
+	{
+		heading: "Identity: handoff and claim — POST `/identity/handoffs`, POST `/identity/claim`",
+		lines: ["Handoff (user JWT): `return_origin` **required** (scheme://host[:port], no path), `nonce` **required** (16–128). Response 201 `data`: `event` { `type` \"glitch.multiplayer.identity\", `version` 1, `title_id`, `nonce`, `claim_code` }, `target_origin`, `expires_at`.", "Claim (title token, from the game page whose Origin equals `return_origin`): `claim_code` **required**, `nonce` **required**, `return_origin` **required**, `public_jwk` **required**. Response 201: same as account. Errors: 410 `claim_expired`, 403 `claim_audience_mismatch`."]
+	},
+	{
+		heading: "Identity: refresh — POST `/titles/{title_id}/multiplayer/identity/refresh`",
+		lines: ["Header `X-Glitch-Player-Token` **required**. Request: `proof` **required** (base64url signature over `glitch-pst-refresh:{jti}`; Ed25519 signature or P-256 raw r||s); `public_jwk` optional (rotate key). Response: same shape as issue. Errors: 401 `player_token_required`, `invalid_player_token`, `invalid_proof`; 403 `player_banned`."]
+	},
+	{
+		heading: "Identity: verify a peer — POST `/titles/{title_id}/multiplayer/identity/verify`",
+		lines: ["Request: `player_token` **required**; `nonce` **required** (8–128, the challenge you sent); `proof` optional but expected (signature over `glitch-pst-proof:{title_id}:{nonce}`). Response `data`: `valid` boolean, `reason` string|null, `player_id`, `kind`, `name`, `proof_checked` boolean, `expires_at`."]
+	},
+	{
+		heading: "ICE servers — POST `/titles/{title_id}/multiplayer/ice-servers`",
+		lines: ["Request: `lobby_id` uuid optional. Response `data`: `ice_servers` [ { `urls`: string|string[], `username`?, `credential`? } ], `ice_transport_policy` \"all\"|\"relay\", `ttl_seconds`, `expires_at`, `refresh_at`, `relay_available` boolean, `relay_unavailable_reason` null|turn_disabled|player_token_required|relay_quota_exceeded|relay_unavailable, `providers` string[], `player_id`."]
+	},
+	{
+		heading: "Lobby heartbeat — POST `/titles/{title_id}/multiplayer/lobbies/{lobby_id}/heartbeat`",
+		lines: ["Request: `as_host` boolean optional; `host_epoch` integer optional (send it when `as_host`). Response `data`: `lobby_id`, `state`, `ended_reason`, `host_epoch`, `owner_player_id`, `you_are_host`, `step_down`, `event_sequence`, `host_loss_seconds`, `next_heartbeat_ms`, `members[]` { `player_id`, `present`, `connection_state`, `reachability_score` }. 403 `not_lobby_member` if you are not joined."]
+	},
+	{
+		heading: "Lobby events — GET `/titles/{title_id}/multiplayer/lobbies/{lobby_id}/events`",
+		lines: ["Query: `after_sequence` integer optional; `limit` 1–200 optional (default 100). Header `If-None-Match` optional → 304. Response: `data` Event[] (envelope above), `meta` { `latest_sequence`, `host_epoch`, `owner_player_id`, `state` }, header `ETag`."]
+	},
+	{
+		heading: "Snapshots — POST `/lobbies/{lobby_id}/snapshots`, GET `/lobbies/{lobby_id}/snapshots/latest`",
+		lines: ["Upload request: `host_epoch` **required**, `sequence` **required** (increasing per epoch), `payload` base64 string or `data` JSON (one **required**), `content_type` optional. Response 201 `data`: snapshot metadata { `id`, `lobby_id`, `host_epoch`, `sequence`, `size_bytes`, `checksum`, `content_type`, `created_by_player_id`, `created_at` }. Latest response `data`: metadata + `payload` (base64), `current_host_epoch`, `owner_player_id`. 404 when no snapshot exists."]
+	},
+	{
+		heading: "Connectivity — POST `/titles/{title_id}/multiplayer/lobbies/{lobby_id}/connectivity`",
+		lines: ["Request: `nat_type` optional; `reports` **required** (1–64) of { `peer_player_id`?, `outcome` **required** direct|relay|failed, `local_candidate_type`?, `remote_candidate_type`? (host|srflx|prflx|relay), `relay_protocol`? (udp|tcp|tls), `rtt_ms`?, `relay_bytes`?, `reason`? (peer_unreachable|relay_unavailable|host_lost|migrating|timeout|closed) }. Response 201 `data`: `recorded`, `reachability_score`."]
+	},
+	{
+		heading: "Kick / invite — POST `/lobbies/{lobby_id}/kick`, POST `/lobbies/{lobby_id}/invite`",
+		lines: ["Kick (host only): `target_player_id` **required**, `reason` optional, `host_epoch` optional (send it). Response `data`: the kicked LobbyMember. Invite (any joined member): `target_player_id` **required**, `message` optional. Response `data`: `invited`, `delivered_realtime`."]
+	},
+	{
+		heading: "Realtime negotiate — POST `/titles/{title_id}/multiplayer/realtime/negotiate`",
+		lines: ["Request: `scopes` [ { `type`: lobby|voice|zone|instance, `id` } ] optional. Response `data`: `protocol`, `subprotocol`, `url`, `configured`, `player_id`, `identity`, `groups`, `send_groups`, `group_map`, `access_token`, `expires_at`, `max_message_bytes`, `fallback` { `mode` \"polling\", `lobby_state`, `lobby_events`, `lobby_messages`, `suggested_interval_ms` }. 403 `group_access_denied` (`denied_groups`) for any scope you are not in."]
+	},
+	{
+		heading: "Settings / health (admin JWT) — GET/PUT `/titles/{title_id}/multiplayer/settings`, GET `/titles/{title_id}/multiplayer/health`",
+		lines: ["Settings fields: `identity_mode`, `realtime_enabled`, `turn_enabled`, `ice_transport_policy`, `relay_quota_gb_per_month`, `host_loss_seconds`, `auto_host_migration`, `snapshot_max_bytes`, `title_requests_per_minute`. Health query: `hours` 1–720 (default 24)."]
+	}
+];
+//#endregion
 //#region ../Glitch-React-Frontend/src/templates/marketing/component/section/titles/games_admin_llm_docs.js
 /**
 * games_admin_llm_docs.js
@@ -764,27 +2088,35 @@ var desktopAppCompatibilityNote$1 = `## Desktop App Compatibility
 `;
 /** Fenced code block. */
 var code$1 = (lang, body) => "```" + lang + "\n" + body + "\n```";
-/** Shared, strict preamble. `auth` describes which token each area needs. */
-var header$1 = (titleId, area, task, auth) => `# Glitch ${area} — Authoritative Integration Context
+var DEFAULT_STRICT_RULES = [
+	"Use ONLY the routes, field names, and SDK methods in this document. Do NOT invent endpoints, fields, query params, or SDK methods. If something you need is not here, say so instead of guessing.",
+	"Send every field with the EXACT name, casing, and type shown. Required fields are marked \"required\".",
+	"Use the real values below — do not use placeholders for the base URL or title id.",
+	"Preserve the documented call ORDER and handle every documented error status.",
+	"Never expose server-only secrets (server_token, deploy token, admin JWT) in a shipped game client."
+];
+/**
+* Shared, strict preamble. `auth` describes which token each area needs.
+* `options` lets one area adjust the shared text without changing the others:
+* `rules` (STRICT RULES list), `authHeader` (the Auth header line),
+* `sdkSetupNote` (text after "SDK SETUP") and `sdkSetupJs` (the JS setup snippet).
+*/
+var header$1 = (titleId, area, task, auth, options = {}) => `# Glitch ${area} — Authoritative Integration Context
 
 ROLE: You are an expert engineer integrating Glitch's ${area} into a game.
 
 STRICT RULES (follow exactly, do not deviate):
-1. Use ONLY the routes, field names, and SDK methods in this document. Do NOT invent endpoints, fields, query params, or SDK methods. If something you need is not here, say so instead of guessing.
-2. Send every field with the EXACT name, casing, and type shown. Required fields are marked "required".
-3. Use the real values below — do not use placeholders for the base URL or title id.
-4. Preserve the documented call ORDER and handle every documented error status.
-5. Never expose server-only secrets (server_token, deploy token, admin JWT) in a shipped game client.
+${(options.rules || DEFAULT_STRICT_RULES).map((rule, index) => `${index + 1}. ${rule}`).join("\n")}
 
 CONSTANTS
 - API base URL: \`${API_BASE$1}\`  (all paths below are relative to this)
 - Title ID (this game): \`${titleId}\`
-- Auth header: \`Authorization: Bearer <TOKEN>\`
+- ${options.authHeader || "Auth header: `Authorization: Bearer <TOKEN>`"}
 ${auth}
 
-SDK SETUP (optional but recommended)
+SDK SETUP (${options.sdkSetupNote || "optional but recommended"})
 ${code$1("bash", "npm install glitch-javascript-sdk")}
-${code$1("js", `import Glitch from 'glitch-javascript-sdk';
+${code$1("js", options.sdkSetupJs || `import Glitch from 'glitch-javascript-sdk';
 // Base URL first, then the token (a title token or a user JWT):
 Glitch.config.Config.setConfig('${API_BASE$1}', '<TOKEN>');`)}
 
@@ -801,8 +2133,13 @@ var fieldList$1 = (rows) => rows.map(([f, t, req, d]) => `- \`${f}\` — ${t}${r
 var responseList$1 = (rows) => rows.map(([f, t, d]) => `- \`${f}\` — ${t}. ${d}`).join("\n");
 var schemaSection$1 = (title, rows) => `\n### ${title}\n${responseList$1(rows)}`;
 /** Render an error table: [status, code, meaning, whatToDo]. */
-var errorTable = (rows) => [
-	"| HTTP | code | meaning | what your code must do |",
+var errorTable = (rows, headers = [
+	"HTTP",
+	"code",
+	"meaning",
+	"what your code must do"
+]) => [
+	`| ${headers.join(" | ")} |`,
 	"|---|---|---|---|",
 	...rows.map(([s, c, m, d]) => `| ${s} | ${c} | ${m} | ${d} |`)
 ].join("\n");
@@ -1814,8 +3151,8 @@ var gameBuildResponseFields = [
 	]
 ];
 var multiplayerObjectSchemaTable = markdownTable(["object", "exact response fields and types"], [
-	["MultiplayerLobby", "`id` uuid; `title_id` uuid; `server_id` uuid|null; `owner_player_id` string; `owner_user_id` uuid|null; `lobby_type` public|invisible|friends_only|private; `state` waiting|ready|in_game|closed; `joinable` boolean; `max_members` integer; `member_count` integer; `region` string|null; `game_mode` string|null; `map_name` string|null; `skill_band` integer|null; `metadata` object; `last_activity_at` date-time|null; `expires_at` date-time|null; `created_at` date-time|null; `updated_at` date-time|null; optional `members` MultiplayerLobbyMember[]; optional `server` MultiplayerServer|null."],
-	["MultiplayerLobbyMember", "`id` uuid; `lobby_id` uuid; `player_id` string; `user_id` uuid|null; `display_name` string|null; `status` joined|left|disconnected|kicked|banned; `ready` boolean; `member_data` object; `joined_at` date-time|null; `last_seen_at` date-time|null; `left_at` date-time|null."],
+	["MultiplayerLobby", "`id` uuid; `title_id` uuid; `server_id` uuid|null; `owner_player_id` string; `owner_user_id` uuid|null; `lobby_type` public|invisible|friends_only|private; `state` waiting|ready|in_game|closed; `joinable` boolean; `max_members` integer; `member_count` integer; `region` string|null; `game_mode` string|null; `map_name` string|null; `skill_band` integer|null; `metadata` object; `last_activity_at` date-time|null; `expires_at` date-time|null; `host_epoch` integer; `event_sequence` integer; `host_migrated_at` date-time|null; `ended_reason` string|null; `created_at` date-time|null; `updated_at` date-time|null; optional `members` MultiplayerLobbyMember[]; optional `server` MultiplayerServer|null."],
+	["MultiplayerLobbyMember", "`id` uuid; `lobby_id` uuid; `player_id` string; `user_id` uuid|null; `display_name` string|null; `status` joined|left|disconnected|kicked|banned; `ready` boolean; `member_data` object; `joined_at` date-time|null; `last_seen_at` date-time|null; `left_at` date-time|null; `connection_state` string|null; `last_heartbeat_at` date-time|null; `reachability_score` number|null."],
 	["MultiplayerLobbyMessage", "`id` uuid; `lobby_id` uuid; `player_id` string; `user_id` uuid|null; `message_type` chat|binary|system|ready|invite|kick|voice; `payload` object; `sequence` integer; `created_at` date-time|null; `updated_at` date-time|null."],
 	["MultiplayerVoiceRoom", "`id` uuid; `title_id` uuid; `lobby_id` uuid|null; `server_id` uuid|null; `owner_player_id` string; `owner_user_id` uuid|null; `provider` glitch_relay|external; `topology` lobby|server|party|proximity; `state` active|closed; `region` string|null; `codec` opus|pcm16|aac; `sample_rate` integer; `bitrate` integer; `frame_duration_ms` 10|20|40|60; `channels` 1|2; `max_participants` integer; `participant_count` integer; `recording_allowed` boolean; `moderation_enabled` boolean; `connection_config` object; `metadata` object; `last_activity_at` date-time|null; `expires_at` date-time|null; `created_at` date-time|null; `updated_at` date-time|null; optional `participants` MultiplayerVoiceParticipant[]."],
 	["MultiplayerVoiceParticipant", "`id` uuid; `voice_room_id` uuid; `player_id` string; `user_id` uuid|null; `display_name` string|null; `status` joined|left|muted|kicked; `muted` boolean; `deafened` boolean; `speaking` boolean; `last_sequence` integer; `metadata` object; `joined_at` date-time|null; `last_heartbeat_at` date-time|null; `left_at` date-time|null; `expires_at` date-time|null; `created_at` date-time|null; `updated_at` date-time|null."],
@@ -1830,7 +3167,10 @@ var multiplayerObjectSchemaTable = markdownTable(["object", "exact response fiel
 	["MultiplayerPresence", "`id` uuid; `title_id` uuid; `player_id` string; `user_id` uuid|null; `realm_id` uuid|null; `zone_id` uuid|null; `instance_id` uuid|null; `party_id` string|null; `display_name` string|null; `status` online|in_queue|in_world|away|offline; `rich_status` string|null; `pos_x` number|null; `pos_y` number|null; `pos_z` number|null; `heading` number|null; `grid_cell` string|null; `metadata` object; `last_heartbeat_at` date-time|null; `expires_at` date-time|null."],
 	["MultiplayerMatchmakingTicket", "`id` uuid; `title_id` uuid; `queue` string; `player_id` string; `user_id` uuid|null; `party` string[]; `attributes` object; `skill` number|null; `region` string|null; `status` queued|matched|canceled|expired|timed_out; `match_id` string|null; `assignment` object|null; `queued_at` date-time|null; `matched_at` date-time|null; `expires_at` date-time|null."],
 	["MultiplayerBan", "`id` uuid; `title_id` uuid; `scope` title|realm|lobby|server|voice; `scope_id` string|null; `player_id` string; `user_id` uuid|null; `issued_by` uuid|null; `source` manual|report|anticheat|automated; `reason` string|null; `metadata` object; `expires_at` date-time|null."],
-	["MultiplayerRealtimeNegotiateResponse", "`protocol` string; `url` string|null; `configured` boolean; `groups` string[]; `access_token` string|null; `expires_at` date-time|null."]
+	["MultiplayerRealtimeNegotiateResponse", "`protocol` \"webpubsub\"; `subprotocol` \"json.webpubsub.azure.v1\"; `url` string|null; `configured` boolean; `player_id` string; `identity` verified|unverified; `groups` string[]; `send_groups` string[]; `group_map` object; `access_token` string|null; `expires_at` date-time|null; `max_message_bytes` integer; `fallback` object."],
+	["MultiplayerLobbyEvent", "`event_id` uuid; `type` string; `title_id` uuid; `lobby_id` uuid; `sequence` integer; `host_epoch` integer; `occurred_at` date-time; `data` object."],
+	["MultiplayerIceServers", "`ice_servers` RTCIceServer[]; `ice_transport_policy` all|relay; `ttl_seconds` integer; `expires_at` date-time; `refresh_at` date-time; `relay_available` boolean; `relay_unavailable_reason` string|null; `providers` string[]; `player_id` string."],
+	["MultiplayerPlayerToken", "`player_id` string; `kind` guest|account; `player_token` string; `token_type` \"PST\"; `expires_at` date-time; `expires_in` integer; `refresh_before` date-time; `header` string; `jwks_url` string; guests: `guest_secret` string, `linked_player_id` string|null."]
 ]);
 var multiplayerAdditionalRouteMatrix = (titleId) => markdownTable([
 	"endpoint",
@@ -1934,7 +3274,7 @@ var multiplayerAdditionalRouteMatrix = (titleId) => markdownTable([
 	],
 	[
 		`POST /titles/${titleId}/multiplayer/realtime/negotiate`,
-		"`player_id` string optional; `scopes` array optional, each `{ type: lobby|voice|zone|instance, id: string }`.",
+		"`scopes` array optional, each `{ type: lobby|voice|zone|instance, id: string }` (you must be a member of each); `player_id` only without a PST.",
 		"MultiplayerRealtimeNegotiateResponse."
 	],
 	[
@@ -1953,24 +3293,48 @@ var multiplayerAdditionalRouteMatrix = (titleId) => markdownTable([
 		"{ `deleted`: boolean }."
 	]
 ]);
+var MULTIPLAYER_STRICT_RULES = [
+	"Use ONLY the routes, field names, headers, and SDK methods in this document. Do NOT invent endpoints, fields, query params, or SDK methods. If something you need is not here, say so instead of guessing.",
+	DEFAULT_STRICT_RULES[1],
+	DEFAULT_STRICT_RULES[2],
+	"Preserve the documented call ORDER and handle every documented error status and `error_code`.",
+	"Never expose server-only secrets (server_token, deploy token, admin JWT, guest_secret of another player) in a shipped game client or in logs.",
+	"Every player-facing failure (connect, relay, host lost, rate limit, ban) MUST show the player a reason and a **Retry** and a **Leave** action. Never leave a player on a frozen screen."
+];
 var buildMultiplayerLlmDoc = (titleId, endpoints = [], fields = {}, context = {}) => {
-	const auth = `- MOST calls: a **title token** (public; ship in the client). For title-token calls you MUST include a stable \`player_id\` (any stable per-player string, e.g. "steam:765..." or your own id) in the body.
+	const auth = `- Player identity header: \`X-Glitch-Player-Token: <PST>\` — the **Player Session Token** this player got from \`/identity/guest\`, \`/identity/account\` or \`/identity/claim\`. Send it on EVERY multiplayer player call together with the title token.
+- \`player_id\` in request bodies is legacy. With a PST the server takes the player from the token; a body \`player_id\` that differs from the token is rejected (403 \`player_id_mismatch\`). Omit \`player_id\` when you send a PST.
 - Dedicated servers: use the one-time \`server_token\` from Register Server on heartbeat and ticket validation. Keep it on the server ONLY.
 - Participant/reservation routes (voice heartbeat/packets/poll/leave, session heartbeat/release) take a token in the BODY and have NO title_id in the path.
-- MMO realm/zone/ban administration requires a title-administrator JWT.`;
+- MMO realm/zone/ban administration and multiplayer settings/health require a title-administrator JWT (or the Glitch MCP tools below).`;
 	const lines = [];
-	lines.push(header$1(titleId, "Multiplayer", "Write client and/or dedicated-server code using the Glitch multiplayer API (lobbies, dedicated servers, reservations, auth tickets, voice, and the MMO world layer). If the topology (peer / dedicated / competitive / community / MMO) or engine is not stated, ASK before generating code.", auth));
+	lines.push(header$1(titleId, "Multiplayer", "Write client and/or dedicated-server code using the Glitch multiplayer API (verified player identity, lobbies with realtime events, WebRTC ICE/TURN, host migration and snapshots, dedicated servers, reservations, auth tickets, voice, and the MMO world layer). If the topology (peer / dedicated / competitive / community / MMO) or engine is not stated, ASK before generating code.", auth, {
+		rules: MULTIPLAYER_STRICT_RULES,
+		authHeader: "Auth header: `Authorization: Bearer <TOKEN>` — a **title token** (public; ship in the client) or a player's Glitch user JWT.",
+		sdkSetupNote: "optional but recommended; SDK 5.3.0+ for identity, realtime, ICE and host migration helpers",
+		sdkSetupJs: `import Glitch from 'glitch-javascript-sdk';
+// Base URL first, then the token (a title token or a user JWT):
+Glitch.config.Config.setConfig('${API_BASE$1}', '<TITLE_TOKEN>');
+// Then get a verified player identity (see "Player identity"):
+const session = await Glitch.api.Multiplayer.createPlayerSession({ title_id: '${titleId}', install_id });
+// Every Glitch.api.Multiplayer call now sends X-Glitch-Player-Token automatically and refreshes it before expiry.`
+	}));
 	lines.push(buildContextBlock(titleId, context));
 	lines.push("\n## Page Scope");
-	lines.push("- This Multiplayer admin page covers title tokens, lobby control-plane APIs, lobby messages, voice rooms/packets, server browser/registration, server reservations, session cleanup, auth tickets, favorites/history, and MMO-style realm/zone/presence/matchmaking APIs.");
-	lines.push("- The API is an HTTP control plane. It is NOT realtime gameplay replication. Use your game netcode, WebRTC, UDP, a dedicated server, or a realtime provider for movement/physics/combat state.");
-	lines.push("- Client calls identify a player with a stable `player_id`; install/progression pages identify a player with `install_id`. Do not confuse these two identifiers.");
+	lines.push("- This Multiplayer admin page covers title tokens, verified player identity, lobby control-plane APIs, realtime lobby events, ICE/TURN relay credentials, host migration and snapshots, lobby messages, voice rooms/packets, server browser/registration, server reservations, session cleanup, auth tickets, favorites/history, and MMO-style realm/zone/presence/matchmaking APIs.");
+	lines.push("- The HTTP API is the control plane. Gameplay replication (movement/physics/combat) goes over your own netcode: WebRTC data channels between players (Glitch supplies STUN/TURN), UDP to a dedicated server, or a relay. Lobby events and messages are for control (ready, invite, kick, host changes), not per-frame state.");
+	lines.push("- Players are identified by a Glitch-signed **Player Session Token (PST)**. `install_id` is the Glitch install UUID used to mint a guest PST; `player_id` is the `sub` of the PST. Do not confuse these.");
 	lines.push("- Full tokens are never exported. Use the page token panel to create/copy a runtime title token, then store it in game configuration. Keep deploy tokens, admin JWTs, and `server_token` values out of shipped clients.");
 	lines.push("\n## Concepts (read before coding)");
-	lines.push("- **Lobby**: pre-game room for matchmaking/party. The creator is the owner; only the owner can update it or hand it off to a server.");
-	lines.push("- **Server**: a registered dedicated/listen/relay process. Players **reserve** a slot (short-lived) before connecting to host:game_port.");
-	lines.push("- **Auth ticket**: a short-lived proof a client obtains, then presents to the server; the server validates (and usually consumes) it before spawning the player.");
-	lines.push("- **Voice room**: participants exchange Opus/WebRTC packets using a per-participant token.");
+	lines.push("- **Player Session Token (PST)**: a 15-minute Ed25519-signed JWT Glitch issues to one player for this title. It proves who the player is to Glitch and to other players. It is bound to a key pair the client generates (proof of possession), so a copied token cannot be refreshed or used to prove identity to a peer.");
+	lines.push("- **Lobby**: pre-game room for matchmaking/party. The current host is `owner_player_id`; only the host can update it, kick, hand it to a server, or upload snapshots. Every host change increments `host_epoch`.");
+	lines.push("- **Lobby events**: an ordered stream (`sequence`) of lobby changes. Pushed over WebSocket (Azure Web PubSub) when realtime is on; always available by polling `GET /lobbies/{id}/events?after_sequence=N`.");
+	lines.push("- **ICE servers**: STUN for everyone, plus per-player TURN relay credentials for verified players. Use them for WebRTC between players and for voice.");
+	lines.push("- **Host migration**: members heartbeat; when the host stops for `host_loss_seconds` Glitch elects the best-connected member as new host, bumps `host_epoch`, and emits `host.migrating` then `host.migrated` (with the latest snapshot). If no member can take over, `match.ended` with `reason: host_lost`.");
+	lines.push("- **Snapshot**: a small blob (default cap 256 KB) the host uploads so a new host can resume. Only lobby members can read it.");
+	lines.push("- **Server**: a registered dedicated/listen/relay process. Players **reserve** a slot (short-lived) before connecting to host:game_port. A server that stops heartbeating emits `server.lost` to its lobbies.");
+	lines.push("- **Auth ticket**: a short-lived proof a client obtains, then presents to a dedicated server; the server validates (and usually consumes) it before spawning the player.");
+	lines.push("- **Voice room**: participants exchange Opus/WebRTC packets using a per-participant token; each participant also gets their own ICE/TURN credentials.");
 	lines.push("- **MMO**: realm (shard) → zone (area) → instance (a live copy, auto-layered when full); presence tracks each player's position for interest-managed nearby-player queries.");
 	lines.push("\n## Invite Links (join a lobby or a match in progress)");
 	lines.push(`- Point invite links at the Glitch play page and put your own room data in the query string: \`${PLAY_PAGE_BASE}/${titleId}/play?room=<ROOM_CODE>&join=<lobby_id>\`. The play page forwards those parameters into the game iframe URL (see "Glitch Play Page Launch Parameters" above for the keys it drops).`);
@@ -1978,10 +3342,47 @@ var buildMultiplayerLlmDoc = (titleId, endpoints = [], fields = {}, context = {}
 	lines.push("- To allow joining a match that already started, keep the lobby `joinable: true` and set `state` by phase with `PUT /titles/{title_id}/multiplayer/lobbies/{lobby_id}`. `state` accepts only `waiting`, `ready`, `in_game` or `closed` (anything else is a 422); use `in_game` for a match in progress. Set `joinable: false` (or close the lobby) when no one else may join.");
 	lines.push("- Do NOT name invite parameters `code`, `state`, `next` or anything ending in `token`: the play page never forwards those.");
 	lines.push("\n## Rate Limits (per player, not per address)");
-	lines.push("- Multiplayer routes are limited per player, per game, per route group, per minute: poll 240 (lobby/messages/search/servers/presence/voice-room reads), voice 300 (voice packets send/poll), messages 60 (send lobby message), heartbeat 60, join 30 (create/join lobby or voice room, reserve server, enter zone, matchmaking ticket, realtime negotiate), everything else 120.");
-	lines.push("- The player is identified by, in order: the signed-in Glitch account (user JWT); the voice/reservation/server token on routes that take one; with a title token, the `player_id` you send plus the caller's address; otherwise the address. **Send a stable per-player `player_id` on every title-token call, including GET polls (`?player_id=`)**, or every player on one address shares one budget.");
-	lines.push("- One network address also has a ceiling of 10× each budget per game and route group (a LAN party fits; a flood does not).");
-	lines.push("- Browsers can read the limit headers: every multiplayer response carries `X-RateLimit-Limit` and `X-RateLimit-Remaining` (for the tightest limit); a 429 also carries `Retry-After` and `X-RateLimit-Reset` (Unix time when the window resets). Treat `X-RateLimit-Reset` as present only on 429s. A 429 body is `{message, error_code: \"rate_limited\", limit_scope: \"player\"|\"ip\", retry_after}`: on `player` back off that player only; on `ip` slow every player on that address. Pace polling from these headers instead of guessing.");
+	lines.push("Multiplayer routes do NOT share the general per-IP API limit. They are limited per player, per game, per route group, per minute:");
+	lines.push(markdownTable([
+		"bucket",
+		"routes",
+		"per player per minute"
+	], [
+		[
+			"poll",
+			"show lobby, lobby events, list messages, search lobbies, browse servers, ticket status, instance presence, latest snapshot, JWKS, voice room reads",
+			"240"
+		],
+		[
+			"voice",
+			"voice packets send/poll",
+			"300"
+		],
+		[
+			"messages",
+			"lobby messages, invites",
+			"60"
+		],
+		[
+			"heartbeat",
+			"lobby/server/session/voice heartbeat, world presence",
+			"60"
+		],
+		[
+			"join",
+			"create/join lobby, voice room create/join, reserve server, enter zone, matchmaking ticket, identity guest/account/claim/refresh, ice-servers, realtime negotiate",
+			"30"
+		],
+		[
+			"default",
+			"everything else",
+			"120"
+		]
+	]));
+	lines.push("- The player is identified by, in order: the verified player (PST `sub`); the signed-in Glitch account (user JWT); the voice/reservation/server token on routes that take one; with a title token, the `player_id` you send plus the caller's address; otherwise the address. Send `X-Glitch-Player-Token` on every call, including GET polls. Without a PST, send a stable per-player `player_id` on every title-token call (`?player_id=` on GET polls), or every player on one address shares one budget.");
+	lines.push("- One network address also has a ceiling of 10× each budget per game and route group (a LAN party fits; a flood does not). A per-game circuit breaker, `title_requests_per_minute` (default 60000), caps the whole game's multiplayer traffic.");
+	lines.push("- Browsers can read the limit headers: every multiplayer response carries `X-RateLimit-Limit` and `X-RateLimit-Remaining` (for the tightest limit); a 429 also carries `Retry-After` and `X-RateLimit-Reset` (Unix time when the window resets). Treat `X-RateLimit-Reset` as present only on 429s. Pace polling from these headers instead of guessing.");
+	lines.push("- A 429 body is `{ \"message\", \"error_code\": \"rate_limited\", \"limit_scope\": \"player\"|\"ip\"|\"title\", \"retry_after\": <seconds> }`. Wait `retry_after` (add jitter) before retrying; do not retry in a tight loop. On `player` back off that player only; on `ip` slow every player on that address; on `title` slow every client (longer poll interval) and tell the developer to check `get_multiplayer_health`.");
 	lines.push("\n## Token and Identity Rules");
 	lines.push(markdownTable([
 		"credential / id",
@@ -1991,14 +3392,32 @@ var buildMultiplayerLlmDoc = (titleId, endpoints = [], fields = {}, context = {}
 	], [
 		[
 			"Runtime title token",
-			"game client or trusted server config",
-			"title_or_jwt routes such as lobbies, voice room create/join, browse servers, reserve server, auth ticket issue, progression/install/cloud-save where documented",
+			"game client or trusted server config, as `Authorization: Bearer`",
+			"every `/titles/{title_id}/multiplayer/*` player route, plus `/identity/guest` and `/identity/claim`",
 			"Do not use it for deploy unless it is a deploy-scoped token with deployment abilities."
+		],
+		[
+			"PST (`X-Glitch-Player-Token`)",
+			"one player's client memory",
+			"every player action: lobbies, events, heartbeat, snapshots, ice-servers, voice create/join, reserve, auth tickets, negotiate, MMO world",
+			"Do not persist it to disk, share it between players, or put it in lobby metadata. Refresh it; do not reissue."
+		],
+		[
+			"Proof key pair",
+			"generated in the client (WebCrypto Ed25519 or ECDSA P-256), private key non-extractable",
+			"signs refresh proofs and peer nonce challenges",
+			"Never send the private key anywhere. Send only `public_jwk`."
+		],
+		[
+			"`guest_secret`",
+			"device storage for that install only",
+			"re-issuing a guest PST for the same install",
+			"Do not send it to other players or your analytics. It is returned once per issue; store the newest value."
 		],
 		[
 			"Admin JWT",
 			"developer dashboard/backend only",
-			"admin-only realm/zone/ban actions and token management",
+			"settings, health, realm/zone/ban admin, token management",
 			"Do not embed it in a build or CI artifact."
 		],
 		[
@@ -2020,17 +3439,85 @@ var buildMultiplayerLlmDoc = (titleId, endpoints = [], fields = {}, context = {}
 			"Do not reuse after release/expiry."
 		],
 		[
-			"player_id",
-			"stable player identifier supplied by your game",
-			"multiplayer title-token player actions",
-			"Do not substitute `install_id` unless your game deliberately uses install_id as player_id and accepts that coupling."
+			"TURN credentials",
+			"the one player they were issued to, inside RTCPeerConnection config",
+			"WebRTC relay",
+			"Do not log them, cache them past `expires_at`, or hand them to another player."
 		]
 	]));
+	lines.push("\n## Player identity (PST)");
+	lines.push("Glitch signs a Player Session Token per player. Get one before any other multiplayer call.");
+	lines.push("\n**1. Make a proof key (client).** Generate a key pair in the client; keep the private key non-extractable. Export only the public JWK: Ed25519 `{ \"kty\": \"OKP\", \"crv\": \"Ed25519\", \"x\": \"...\" }` or P-256 `{ \"kty\": \"EC\", \"crv\": \"P-256\", \"x\": \"...\", \"y\": \"...\" }`. A JWK with private members (`d`) is rejected (422 `invalid_proof_key`).");
+	lines.push(`\n**2a. Guest players.** \`POST /titles/${titleId}/multiplayer/identity/guest\` with the title token and \`{ "install_id": "<Glitch install UUID>", "public_jwk": {...}, "display_name": "optional", "guest_secret": "<stored secret, after the first time>" }\`. The first call for an install creates a server-issued \`player_id\` (\`guest_...\`) and returns a \`guest_secret\`; store it on the device. Later calls for the same install MUST send that \`guest_secret\` (else 401 \`guest_secret_required\`); each response returns a new one — store it.`);
+	lines.push("\n**2b. Account players (Glitch login).**");
+	lines.push("- If the game already has the player's Glitch user JWT: `POST /identity/account` with `Authorization: Bearer <USER_JWT>` and `{ \"public_jwk\": {...}, \"link_guest\": { \"install_id\": \"...\", \"guest_secret\": \"...\" } }` (`link_guest` optional — it links the old guest id so bans and history follow the player).");
+	lines.push("- Hosted login handoff (web/desktop builds, for a Glitch-hosted sign-in page): after sign-in the Glitch page calls `POST /identity/handoffs` with `{ \"return_origin\": \"<your game origin, e.g. https://play.example.com>\", \"nonce\": \"<16+ random chars you generated>\" }` and posts `{ type: \"glitch.multiplayer.identity\", version: 1, title_id, nonce, claim_code }` to your window with `targetOrigin` = `return_origin`. In the game, accept the message only if `event.origin` is the Glitch origin and `nonce` matches yours, then call `POST /identity/claim` with the title token and `{ \"claim_code\": \"...\", \"nonce\": \"...\", \"return_origin\": \"<same origin>\", \"public_jwk\": {...} }`. Claim codes are single-use and expire in minutes (410 `claim_expired`); the request `Origin` must match `return_origin` (403 `claim_audience_mismatch`). If your build has no Glitch-hosted sign-in page to open, use `/identity/account` with the user JWT you already have.");
+	lines.push("\nEvery issue/claim returns `data`: `player_id`, `kind` (guest|account), `player_token`, `token_type: \"PST\"`, `expires_at`, `expires_in` (900), `refresh_before`, `header` (`X-Glitch-Player-Token`), `jwks_url`, and for guests `guest_secret`.");
+	lines.push("\n**3. Refresh before `refresh_before`.** `POST /identity/refresh` with the current PST in `X-Glitch-Player-Token` and `{ \"proof\": \"<base64url signature by the proof key over the UTF-8 string glitch-pst-refresh:{jti}>\" }` (jti is the current token's `jti` claim). Optional `public_jwk` rotates the proof key. Refresh while the token is still valid; once it has expired (60 s leeway) call `/identity/guest`, `/identity/account` or the login handoff again. Bad proof → 401 `invalid_proof`.");
+	lines.push("\n**4. Prove identity to another player (P2P).** Peers must not trust a `player_id` a peer merely claims. Challenger sends a random `nonce`; the other player returns its PST and a `proof` = signature over `glitch-pst-proof:{title_id}:{nonce}`. Verify either:");
+	lines.push(`- locally: fetch \`GET /titles/${titleId}/multiplayer/.well-known/jwks.json\` (cache 5 min; refetch on unknown \`kid\`), check EdDSA signature, \`iss\` = \`https://api.glitch.fun\`, \`aud\` = title id, \`exp\`/\`nbf\` (60 s leeway), then verify \`proof\` against the token's \`cnf.jwk\`; or`);
+	lines.push("- via Glitch: `POST /identity/verify` with `{ \"player_token\": \"...\", \"nonce\": \"...\", \"proof\": \"...\" }` → `{ valid, reason, player_id, kind, name, proof_checked, expires_at }`. `reason` is `player_banned`, `invalid_proof`, `expired`, `bad_signature`, `unknown_key`, `wrong_audience`, `wrong_issuer`, `not_yet_valid`, `malformed` or `missing_claims`.");
+	lines.push("The host should verify every joining peer before accepting gameplay input.");
+	lines.push("\nPST claims: `iss`, `aud` (title id), `sub` (player_id), `kind`, `name`, `iat`, `nbf`, `exp`, `jti`, `cnf.jwk`. Header `kid` names the signing key; keys rotate and retired keys stay in the JWKS for a grace period, so always select by `kid`.");
+	lines.push("\n### identity_mode (per game) and migration");
+	lines.push("| identity_mode | behavior |");
+	lines.push("| --- | --- |");
+	lines.push("| `legacy` | Body `player_id` is trusted as before. Not recommended. |");
+	lines.push("| `verified_preferred` | Default for every game (new and existing). A PST is used when sent. Calls without one still work but responses carry `\"identity\": \"unverified\"`, header `Glitch-Identity: unverified`, `Deprecation: true` and a `Link` to these docs. TURN relay is withheld from unverified players. |");
+	lines.push("| `verified_required` | Opt-in per game. Every player call needs `X-Glitch-Player-Token` (401 `player_token_required`). |");
+	lines.push(`To require PSTs in any game (new or existing): ship a build that sends PSTs → watch \`unverified_share\` in \`get_multiplayer_health\` fall to near zero → set \`identity_mode\` to \`verified_required\` with \`update_multiplayer_settings\` (MCP) or \`PUT /titles/${titleId}/multiplayer/settings\` (admin JWT).`);
+	lines.push("\nBans apply to the player id and every id linked to it, on lobby create/join, voice, server reserve, auth-ticket issue and validate, negotiate and `/identity/verify` (403 `player_banned`). A banned player's existing PST stays signed until it expires (max 15 min), so peers should call `/identity/verify` when admitting players rather than only checking the signature offline.");
+	lines.push("\n## Realtime lobby events (with polling fallback)");
+	lines.push(`1. \`POST /titles/${titleId}/multiplayer/realtime/negotiate\` with the PST and \`{ "scopes": [ { "type": "lobby", "id": "<lobby_id>" } ] }\` (types: lobby, voice, zone, instance). You get only groups you are a member of; asking for any other group → 403 \`group_access_denied\` with \`denied_groups\`. Your own \`player:{player_id}\` group (invites, match found) is always included.`);
+	lines.push("2. Response: `protocol` (`webpubsub`), `subprotocol` (`json.webpubsub.azure.v1`), `configured`, `url` (WebSocket URL with access token; null when realtime is off), `access_token`, `expires_at`, `groups`, `send_groups`, `group_map`, `max_message_bytes`, `fallback`.");
+	lines.push("3. If `configured` is true, open `new WebSocket(url, 'json.webpubsub.azure.v1')`. Server pushes arrive as `{ \"type\": \"message\", \"from\": \"group\", \"group\": \"...\", \"data\": <event> }`. You are auto-joined to your groups; you cannot join others. Renegotiate before `expires_at` and after every reconnect.");
+	lines.push("4. If `configured` is false, the socket drops, or WebSockets are blocked: poll `GET /lobbies/{lobby_id}/events?after_sequence=<last seen>` every `fallback.suggested_interval_ms` (back off to ~5 s when idle). Send `If-None-Match` with the last `ETag`; 304 means nothing new. Poll `GET /lobbies/{lobby_id}` the same way (ETag/304) for the full state.");
+	lines.push("5. On every (re)connect, catch up with `GET /lobbies/{lobby_id}/events?after_sequence=<last seen>` and apply events in `sequence` order; drop duplicates (same `event_id` or `sequence` ≤ last seen). If you missed events beyond the kept history, reload `GET /lobbies/{lobby_id}`.");
+	lines.push("\nEvent envelope: `{ event_id, type, title_id, lobby_id, sequence, host_epoch, occurred_at, data }`. Player-group events have `player_id` instead of `lobby_id` and no `sequence`.");
+	lines.push("| type | data | client action |");
+	lines.push("| --- | --- | --- |");
+	lines.push("| `lobby.created` | lobby summary | — |");
+	lines.push("| `lobby.member_joined` | `member` { `player_id`, `display_name`, `ready`, `member_data`, `status` } | add member; host verifies the new peer's PST |");
+	lines.push("| `lobby.member_ready` / `lobby.member_updated` | `member` (same shape) | update UI |");
+	lines.push("| `lobby.member_left` | `player_id`, `reason` (`left`, `stale`, …) | close that peer connection |");
+	lines.push("| `lobby.kicked` | `player_id`, `reason` | if it is you: leave, show reason with **OK** |");
+	lines.push("| `lobby.owner_changed` | `owner_player_id`, `reason` (envelope `host_epoch` is the new epoch) | the host left voluntarily: switch to the new host |");
+	lines.push("| `lobby.updated` | `changes` (names of changed fields) | refetch `GET /lobbies/{id}` |");
+	lines.push("| `lobby.server_assigned` | `server_id` | reserve a slot on that server and connect |");
+	lines.push("| `lobby.message` | message record | control message |");
+	lines.push("| `lobby.invite` (player group) | `lobby_id`, `from_player_id`, `message` | show invite |");
+	lines.push("| `lobby.closed` | `reason` (`empty`, `expired`, …) | leave lobby |");
+	lines.push("| `host.migrating` | `previous_owner_player_id`, `reason` | pause gameplay, show \"Host left — reconnecting…\" |");
+	lines.push("| `host.migrated` | `owner_player_id`, `previous_owner_player_id`, `host_epoch`, `latest_snapshot` | new host loads snapshot and resumes; others reconnect to the new host |");
+	lines.push("| `match.ended` | `reason` (`host_lost`, …) | end match; show reason with **Back to menu** |");
+	lines.push("| `server.lost` | `server_id`, `reason` | dedicated server died: show reason with **Retry** (find another server) and **Leave** |");
+	lines.push("| `match.found` (player group) | `match_id`, `queue`, `region`, `players`, `ticket_ids`, `host_player_id` | the host creates the lobby; others join it (or poll `GET /matchmaking/tickets/{id}`, whose `assignment` has the same fields) |");
+	lines.push("\n## ICE / TURN (WebRTC between players)");
+	lines.push(`- \`POST /titles/${titleId}/multiplayer/ice-servers\` with the PST (optional \`{ "lobby_id": "..." }\`). Response \`data\`: \`ice_servers\` (RTCIceServer[]: STUN plus, for verified players, TURN over UDP, TCP and TLS:443 with a per-player \`username\`/\`credential\`), \`ice_transport_policy\` (\`all\` or \`relay\`), \`ttl_seconds\`, \`expires_at\`, \`refresh_at\`, \`relay_available\`, \`relay_unavailable_reason\`, \`providers\`, \`player_id\`.`);
+	lines.push("- Pass `ice_servers` and `ice_transport_policy` straight into `new RTCPeerConnection({ iceServers, iceTransportPolicy })`. Each player fetches their own credentials; never share them.");
+	lines.push("- Before `refresh_at`, fetch again, call `pc.setConfiguration({ ...pc.getConfiguration(), iceServers })` and `pc.restartIce()`.");
+	lines.push("- `relay_unavailable_reason`: `turn_disabled` (game setting off), `player_token_required` (no PST), `relay_quota_exceeded` (this game's monthly relay allowance used up), `relay_unavailable` (no relay provider reachable). You still get STUN; direct connections may work.");
+	lines.push("- Fallback ladder (do it in this order): direct (host/srflx candidates) → TURN UDP → TURN TCP → TURN TLS on 443 → if the peer is still unreachable, try the next host candidate (host migration) or a dedicated server if you have one → show the player **Retry** / **Leave** with reason `peer_unreachable` or `relay_unavailable`.");
+	lines.push("- After each connection attempt, `POST /lobbies/{lobby_id}/connectivity` with `{ \"nat_type\": \"optional\", \"reports\": [ { \"peer_player_id\": \"...\", \"outcome\": \"direct|relay|failed\", \"local_candidate_type\": \"host|srflx|prflx|relay\", \"remote_candidate_type\": \"...\", \"relay_protocol\": \"udp|tcp|tls\", \"rtt_ms\": 42, \"relay_bytes\": 0, \"reason\": \"peer_unreachable|relay_unavailable|host_lost|migrating|timeout|closed\" } ] }` (1–64 reports). It sets your `reachability_score`, which decides who becomes host if the host is lost, and feeds `get_multiplayer_health`.");
+	lines.push("- Voice rooms: create/join responses include `ice_servers` and an `ice` object with the same shape, issued to that participant only.");
+	lines.push("\n## Host migration, heartbeats and snapshots");
+	lines.push("- Every member: `POST /lobbies/{lobby_id}/heartbeat` every `next_heartbeat_ms` (about a third of `host_loss_seconds`; default 10 s window). The host sends `{ \"as_host\": true, \"host_epoch\": <its epoch> }`. Response: `lobby_id`, `state`, `ended_reason`, `host_epoch`, `owner_player_id`, `you_are_host`, `step_down`, `event_sequence`, `host_loss_seconds`, `next_heartbeat_ms`, `members[]` (`player_id`, `present`, `connection_state`, `reachability_score`).");
+	lines.push("- When the realtime socket is connected, Glitch also counts the socket's connected/disconnected events as presence.");
+	lines.push("- If `step_down` is true, you are no longer host (a newer epoch exists): stop authoritative simulation immediately, stop uploading snapshots, and reconnect as a client to `owner_player_id`.");
+	lines.push("- Owner-only calls (`PUT /lobbies/{id}`, `POST /lobbies/{id}/server`, `/kick`, snapshot upload) accept `host_epoch`; a stale epoch is rejected with 409 `stale_host_epoch` (body includes the current `host_epoch`). Always send it.");
+	lines.push("- Host loss: no heartbeat/presence for `host_loss_seconds` → Glitch elects the present member with the best `reachability_score` (ties: earliest joined; members who already lost hosting twice are skipped), bumps `host_epoch`, emits `host.migrating` then `host.migrated`. No eligible member → lobby closes with `match.ended { reason: \"host_lost\" }`. `auto_host_migration` can turn election off (then the lobby just ends).");
+	lines.push("- Snapshots (host only): `POST /lobbies/{lobby_id}/snapshots` with `{ \"host_epoch\": N, \"sequence\": <increasing>, \"payload\": \"<base64>\" }` or `{ ..., \"data\": {json} }` and optional `content_type`. Limits: `snapshot_max_bytes` (default 256 KB; 413 `snapshot_too_large`), one upload per 2 s (429 `snapshot_rate_limited` with `retry_after`), `sequence` must increase within an epoch (409 `stale_snapshot_sequence`), wrong epoch 409 `stale_host_epoch`, non-host 403 `not_host`. Upload on meaningful state changes, not every frame.");
+	lines.push("- New host: `GET /lobbies/{lobby_id}/snapshots/latest` (members only) → `{ id, lobby_id, host_epoch, sequence, size_bytes, checksum, content_type, created_by_player_id, created_at, payload (base64), current_host_epoch, owner_player_id }`. Verify `checksum` (sha256 of the decoded bytes), load, then upload a fresh snapshot under the new epoch.");
+	lines.push("- Host-side kick: `POST /lobbies/{lobby_id}/kick` `{ \"target_player_id\": \"...\", \"reason\": \"optional\", \"host_epoch\": N }`. The kicked player is removed from the realtime group before `lobby.kicked` is published. Invite: `POST /lobbies/{lobby_id}/invite` `{ \"target_player_id\": \"...\", \"message\": \"optional\" }` (members only) → `lobby.invite` on the target's player group. Invites are delivered over realtime only (response `{ invited, delivered_realtime }`); without realtime, send the lobby id through your own friends/party channel.");
+	lines.push("- Dedicated servers: keep heartbeating; a server silent for ~2 minutes is marked offline and its lobbies get `server.lost`.");
+	lines.push("- Lobby limits: a player may own at most 3 open lobbies (429 `lobby_limit_reached`). Expired and abandoned lobbies are closed automatically.");
+	lines.push("\n## Multiplayer settings (developer, per game)");
+	lines.push(`Read/change with MCP \`get_multiplayer_settings\` / \`update_multiplayer_settings\` (confirm=true), or \`GET\`/\`PUT /titles/${titleId}/multiplayer/settings\` with an admin JWT: \`identity_mode\`, \`realtime_enabled\`, \`turn_enabled\`, \`ice_transport_policy\` (\`all\`|\`relay\`; relay hides player IPs at the cost of latency), \`relay_quota_gb_per_month\`, \`host_loss_seconds\` (5–120), \`auto_host_migration\`, \`snapshot_max_bytes\` (1 KB – 1 MB), \`title_requests_per_minute\`. \`get_multiplayer_health\` (or \`GET /multiplayer/health?hours=24\`) reports verified vs unverified requests (\`identity_requests\`, \`unverified_share\`), direct/relay/failed connection shares, relay usage against the allowance, host migrations, matches ended by host loss, and throttled requests by scope. \`list_multiplayer_lobbies\` lists live lobbies; \`issue_test_ice_servers\` checks STUN/TURN coverage (credentials redacted).`);
 	lines.push("\n## Endpoint index");
 	lines.push([
 		"| Capability | Method | Path | Lifecycle event |",
 		"|---|---|---|---|",
-		...endpoints.map((e) => `| ${e.name} | ${e.method} | \`${e.path}\` | ${e.event} |`)
+		...endpoints.map((e) => `| ${e.name} | ${e.method} | ${[e.path, ...asArray(e.extraPaths)].map((path) => `\`${path}\``).join(", ")} | ${e.event} |`)
 	].join("\n"));
 	lines.push("\n## Full Backend Route Inventory");
 	lines.push(markdownTable([
@@ -2277,24 +3764,129 @@ var buildMultiplayerLlmDoc = (titleId, endpoints = [], fields = {}, context = {}
 			"MMO realtime",
 			"POST",
 			`/titles/${titleId}/multiplayer/realtime/negotiate`,
-			"Negotiate realtime push connection such as SignalR/Web PubSub when configured."
+			"Azure Web PubSub client URL/token for the lobby/voice/zone/instance groups you belong to (403 group_access_denied otherwise); polling fallback when not configured."
 		],
 		[
 			"moderation",
 			"GET/POST/DELETE",
 			`/titles/${titleId}/multiplayer/bans[/{ban_id}]`,
 			"List/create/delete multiplayer bans; admin JWT required for mutations."
+		],
+		[
+			"identity",
+			"GET",
+			`/titles/${titleId}/multiplayer/.well-known/jwks.json`,
+			"Public keys (EdDSA, by kid) to verify PSTs offline. No auth. Cache 5 minutes; refetch on unknown kid."
+		],
+		[
+			"identity",
+			"POST",
+			`/titles/${titleId}/multiplayer/identity/guest`,
+			"Issue a guest PST bound to an install_id. Title token."
+		],
+		[
+			"identity",
+			"POST",
+			`/titles/${titleId}/multiplayer/identity/account`,
+			"Issue an account PST. Bearer must be the player's Glitch user JWT."
+		],
+		[
+			"identity",
+			"POST",
+			`/titles/${titleId}/multiplayer/identity/handoffs`,
+			"Hosted login: signed-in Glitch page creates a one-time claim code for a return origin. User JWT."
+		],
+		[
+			"identity",
+			"POST",
+			`/titles/${titleId}/multiplayer/identity/claim`,
+			"Game exchanges the claim code for a PST. Title token; Origin must match return_origin."
+		],
+		[
+			"identity",
+			"POST",
+			`/titles/${titleId}/multiplayer/identity/refresh`,
+			"New PST from the current one plus a proof-of-possession signature."
+		],
+		[
+			"identity",
+			"POST",
+			`/titles/${titleId}/multiplayer/identity/verify`,
+			"Check another player's PST, nonce proof and ban status."
+		],
+		[
+			"network",
+			"POST",
+			`/titles/${titleId}/multiplayer/ice-servers`,
+			"Per-player STUN/TURN for RTCPeerConnection."
+		],
+		[
+			"lobbies",
+			"POST",
+			`/titles/${titleId}/multiplayer/lobbies/{lobby_id}/heartbeat`,
+			"Member presence; host sends as_host + host_epoch; returns step_down."
+		],
+		[
+			"lobbies",
+			"GET",
+			`/titles/${titleId}/multiplayer/lobbies/{lobby_id}/events`,
+			"Ordered lobby events after a sequence (limit ≤200, default 100); ETag/304. Members only (and for 2 minutes after leaving or being kicked)."
+		],
+		[
+			"lobbies",
+			"POST",
+			`/titles/${titleId}/multiplayer/lobbies/{lobby_id}/snapshots`,
+			"Host-only snapshot upload, fenced by host_epoch."
+		],
+		[
+			"lobbies",
+			"GET",
+			`/titles/${titleId}/multiplayer/lobbies/{lobby_id}/snapshots/latest`,
+			"Members read the latest snapshot."
+		],
+		[
+			"lobbies",
+			"POST",
+			`/titles/${titleId}/multiplayer/lobbies/{lobby_id}/connectivity`,
+			"Report direct/relay/failed outcomes per peer."
+		],
+		[
+			"lobbies",
+			"POST",
+			`/titles/${titleId}/multiplayer/lobbies/{lobby_id}/kick`,
+			"Host removes a member."
+		],
+		[
+			"lobbies",
+			"POST",
+			`/titles/${titleId}/multiplayer/lobbies/{lobby_id}/invite`,
+			"Member invites a player (realtime)."
+		],
+		[
+			"admin",
+			"GET/PUT",
+			`/titles/${titleId}/multiplayer/settings`,
+			"Per-game multiplayer settings. Admin JWT."
+		],
+		[
+			"admin",
+			"GET",
+			`/titles/${titleId}/multiplayer/health`,
+			"Connection shares, relay usage, migrations, 429s, unverified share. Admin JWT."
 		]
 	]));
 	lines.push("\n## Required Call Orders");
 	lines.push(markdownTable(["scenario", "exact order"], [
-		["small co-op / peer-host", "search lobbies -> create lobby if none -> join lobby -> lobby messages for ready/control only -> issue auth ticket -> peer/dedicated host validates ticket -> leave lobby on end"],
-		["dedicated server browser", "server process registers -> server heartbeats every 30-60s -> clients browse servers -> client reserves slot -> client connects using session.connection_payload -> client/session heartbeats -> release session on disconnect"],
-		["competitive server-authoritative", "party lobby -> assign/register dedicated server -> reserve every player -> issue auth ticket per player -> server validates with server_token and consume=true -> run gameplay outside lobby messages"],
-		["voice", "list/create voice room -> join voice room -> persist returned voice_token for that participant -> heartbeat -> send/poll packets or connect external provider -> leave voice"],
-		["MMO world", "admin creates realm/zone -> player lists/selects realm -> player enters zone -> backend assigns instance -> client updates presence -> client polls nearby presence/realtime -> leave world"]
+		["every player, first", "load/create proof key → `POST /identity/guest` (or `/identity/account` / login handoff) → store `guest_secret` → send `X-Glitch-Player-Token` on every call → `POST /identity/refresh` before `refresh_before`"],
+		["small co-op / peer-host (WebRTC)", "PST → search lobbies → create lobby if none (you are host, `host_epoch` 0) → others join → everyone negotiates realtime for `lobby:{id}` (or polls `/events`) → everyone starts `/heartbeat` (host with `as_host`) → each player `POST /ice-servers` → host verifies each peer (`/identity/verify` or JWKS + nonce proof) → WebRTC connect (fallback ladder) → `POST /connectivity` → host uploads snapshots → on `host.migrated` the new host loads `/snapshots/latest` and others reconnect → leave lobby on end"],
+		["dedicated server browser", "server process registers → server heartbeats every 30-60s → clients get PST → browse servers → reserve slot → connect using session.connection_payload → session heartbeats → release session on disconnect; on `server.lost` show Retry/Leave"],
+		["competitive server-authoritative", "PST → party lobby → assign/register dedicated server (`host_epoch` sent) → reserve every player → issue auth ticket per player → server validates with server_token and consume=true → run gameplay outside lobby messages"],
+		["matchmaking", "PST → negotiate realtime (your `player:` group) → enqueue ticket → wait for `match.found` (or poll `GET /matchmaking/tickets/{id}`) → `host_player_id` creates the lobby and the others join it"],
+		["voice", "PST → list/create voice room → join voice room → keep the returned voice_token and `ice` for that participant → heartbeat → WebRTC with `ice_servers` (or send/poll packets) → refresh ICE before `refresh_at` → leave voice"],
+		["MMO world", "admin creates realm/zone → player gets PST → lists/selects realm → enters zone → backend assigns instance → client updates presence → negotiate realtime for zone/instance or poll presence → leave world"]
 	]));
 	lines.push("\n## Request & response fields (per endpoint)");
+	lines.push("Wherever a field list below says `player_id` \"Required for title-token clients\", that applies only to `legacy` / `verified_preferred` games calling without a PST. With `X-Glitch-Player-Token`, omit `player_id`. Owner-only lobby calls (`PUT /lobbies/{id}`, `POST /lobbies/{id}/server`) also accept `host_epoch` integer (send it; 409 `stale_host_epoch` when stale). `GET /lobbies/{id}` returns an `ETag`; send `If-None-Match` to get 304 when nothing changed. Voice create/join responses also include `ice_servers` and `ice` (see ICE servers).");
 	endpoints.forEach((e) => {
 		const f = fields[e.name];
 		if (!f) return;
@@ -2305,6 +3897,10 @@ var buildMultiplayerLlmDoc = (titleId, endpoints = [], fields = {}, context = {}
 		lines.push("\nResponse fields:");
 		lines.push(f.res.map(([n, t, d]) => `- \`${n}\` — ${t}. ${d}`).join("\n"));
 	});
+	MULTIPLAYER_ENDPOINT_REFERENCE.forEach((section) => {
+		lines.push(`\n### ${section.heading}`);
+		section.lines.forEach((line) => lines.push(line));
+	});
 	lines.push("\n## Additional Backend Route Request/Response Matrix");
 	lines.push(multiplayerAdditionalRouteMatrix(titleId));
 	lines.push("\n## Exact Multiplayer Response Object Schemas");
@@ -2312,58 +3908,172 @@ var buildMultiplayerLlmDoc = (titleId, endpoints = [], fields = {}, context = {}
 	lines.push("\n## SDK methods (Glitch.api.Multiplayer.*)");
 	lines.push("Core: `searchLobbies, createLobby, showLobby, joinLobby, leaveLobby, updateLobby, setLobbyServer, listLobbyMessages, sendLobbyMessage, listVoiceRooms, createVoiceRoom, showVoiceRoom, updateVoiceRoom, joinVoiceRoom, heartbeatVoice, leaveVoice, sendVoicePacket, pollVoicePackets, browseServers, registerServer, heartbeatServer, reserveServer, heartbeatSession, releaseSession, issueAuthTicket, validateAuthTicket, validateAuthTicketForServer, listFavorites, addFavorite, deleteFavorite`.");
 	lines.push("MMO (SDK 3.3.0+): `listRealms, createRealm, showRealm, updateRealm, listZones, createZone, listInstances, showInstance, listInstancePresence, enterZone, updatePresence, leaveWorld, enqueueTicket, showTicket, cancelTicket, negotiateRealtime, listBans, createBan, deleteBan`.");
+	lines.push("Identity, realtime, ICE and host migration (SDK 5.3.0+):");
+	lines.push("- REST: `getPlayerJwks, issueGuestIdentity, issueAccountIdentity, createIdentityHandoff, claimIdentityHandoff, refreshPlayerToken, verifyPlayerToken, getIceServers, heartbeatLobby, listLobbyEvents, uploadLobbySnapshot, getLatestLobbySnapshot, reportConnectivity, kickLobbyMember, invitePlayer, getMultiplayerSettings, updateMultiplayerSettings, getMultiplayerHealth`.");
+	lines.push("- Player token: `setPlayerToken(token), getPlayerToken(), clearPlayerToken()` — once set, every `Glitch.api.Multiplayer` call sends `X-Glitch-Player-Token`.");
+	lines.push("- `createPlayerSession({ title_id, install_id, display_name?, storage?, user_token? })` → `PlayerSession` with `playerId`, `token`, `refresh()`, `proveIdentity(nonce)` → `{ player_token, proof }`, `stop()`. Generates the proof key (Ed25519 when the runtime supports it, else P-256), stores `guest_secret`, sets the player token and refreshes before `refresh_before`.");
+	lines.push("- `verifyPeerIdentity({ title_id, player_token, nonce, proof, offline? })` → by default calls `/identity/verify` (signature, proof and bans; `ban_checked: true`); `offline: true` verifies against the JWKS with WebCrypto (no ban check).");
+	lines.push("- `connectLobbyEvents({ title_id, lobby_id, onEvent, onModeChange?, onError? })` → `{ mode: 'realtime'|'polling', lastSequence, close() }`. Negotiates, uses the WebSocket when configured, falls back to ETag polling, and catches up from `after_sequence` after every reconnect. Events arrive once, in order.");
+	lines.push("- `startLobbyHeartbeat({ title_id, lobby_id, asHost?, hostEpoch?, onStatus?, onStepDown? })` → `{ stop(), setHost(asHost, hostEpoch) }`.");
+	lines.push("- `createPeerConnection({ title_id, lobby_id?, peer_player_id?, onReason?, rtcConfig? })` → `{ pc, ice, connectivityReport(), close() }`. Fetches ICE servers, refreshes them and calls `restartIce()` before they expire, and reports `peer_unreachable` / `relay_unavailable` through `onReason`. `Multiplayer.disconnectReasons` lists `peer_unreachable`, `relay_unavailable`, `host_lost`, `migrating`.");
+	lines.push("\n## Worked example — verified peer-hosted match (JavaScript SDK)");
+	lines.push(code$1("js", `import Glitch from 'glitch-javascript-sdk';
+const MP = Glitch.api.Multiplayer;
+const TITLE = '${titleId}';
+Glitch.config.Config.setConfig('${API_BASE$1}', '<TITLE_TOKEN>');
+
+const session = await MP.createPlayerSession({ title_id: TITLE, install_id });   // PST + auto refresh
+const lobby = (await MP.createLobby(TITLE, { max_members: 4 })).data.data;      // no player_id: the PST says who you are
+let epoch = lobby.host_epoch ?? 0;
+
+const events = await MP.connectLobbyEvents({ title_id: TITLE, lobby_id: lobby.id, onEvent: (e) => {
+  if (e.type === 'host.migrating') ui.show('Host left — reconnecting…');
+  if (e.type === 'host.migrated') { epoch = e.host_epoch; heartbeat.setHost(e.data.owner_player_id === session.playerId, epoch); }
+  if (e.type === 'match.ended' || e.type === 'server.lost') ui.showError(e.data.reason, { retry: rejoin, leave: backToMenu });
+}});
+const heartbeat = MP.startLobbyHeartbeat({ title_id: TITLE, lobby_id: lobby.id, asHost: true, hostEpoch: epoch,
+  onStepDown: () => game.becomeClient() });
+
+const peer = await MP.createPeerConnection({ title_id: TITLE, lobby_id: lobby.id,
+  onReason: (reason) => ui.showError(reason, { retry: reconnect, leave: backToMenu }) });
+// ...WebRTC offer/answer through your signaling (lobby messages or your server)...
+await MP.reportConnectivity(TITLE, lobby.id, { reports: [await peer.connectivityReport()] });
+await MP.uploadLobbySnapshot(TITLE, lobby.id, { host_epoch: epoch, sequence: tick, data: game.saveState() });`));
 	lines.push("\n## Worked example — dedicated match join (raw HTTP)");
-	lines.push(code$1("bash", `# 1) Client asks for a short-lived identity ticket.
-curl -X POST "${API_BASE$1}/titles/${titleId}/multiplayer/auth-tickets" \\
+	lines.push(code$1("bash", `# 0) Client gets a PST once (title token + install id + public proof key).
+curl -X POST "${API_BASE$1}/titles/${titleId}/multiplayer/identity/guest" \\
   -H "Authorization: Bearer YOUR_TITLE_TOKEN" -H "Content-Type: application/json" \\
-  -d '{ "player_id": "player_001", "remote_identity": "SERVER_ID", "ttl_minutes": 10 }'
+  -d '{ "install_id": "INSTALL_UUID", "public_jwk": { "kty": "OKP", "crv": "Ed25519", "x": "BASE64URL_PUBLIC_KEY" } }'
+# -> { "data": { "player_id": "guest_...", "player_token": "PST", "guest_secret": "...", "refresh_before": "..." } }
+
+# 1) Client asks for a short-lived ticket for the server.
+curl -X POST "${API_BASE$1}/titles/${titleId}/multiplayer/auth-tickets" \\
+  -H "Authorization: Bearer YOUR_TITLE_TOKEN" -H "X-Glitch-Player-Token: PST" -H "Content-Type: application/json" \\
+  -d '{ "remote_identity": "SERVER_ID", "ttl_minutes": 10 }'
 # -> { "ticket": MultiplayerAuthTicket, "auth_ticket": "AUTH_TICKET_STRING" }
 
 # 2) Client reserves a slot on a browsed server.
 curl -X POST "${API_BASE$1}/titles/${titleId}/multiplayer/servers/SERVER_ID/reserve" \\
-  -H "Authorization: Bearer YOUR_TITLE_TOKEN" -H "Content-Type: application/json" \\
-  -d '{ "player_id": "player_001" }'
+  -H "Authorization: Bearer YOUR_TITLE_TOKEN" -H "X-Glitch-Player-Token: PST" -H "Content-Type: application/json" \\
+  -d '{}'
 # -> { "session": MultiplayerSession, "reservation_token": "RESERVATION_TOKEN_STRING" }
 
-# 3) The dedicated server validates + consumes the ticket before spawning the player.
+# 3) The dedicated server validates + consumes the ticket before spawning the player (bans are re-checked here).
 curl -X POST "${API_BASE$1}/titles/${titleId}/multiplayer/servers/SERVER_ID/auth-tickets/validate" \\
   -H "Content-Type: application/json" \\
   -d '{ "server_token": "SERVER_TOKEN", "auth_ticket": "AUTH_TICKET_STRING", "remote_identity": "SERVER_ID", "consume": true }'
 # -> { "valid": true, "ticket": MultiplayerAuthTicket }`));
 	lines.push("\n## Errors to handle");
+	lines.push("Multiplayer errors return JSON `{ \"message\": \"...\", \"error_code\": \"...\" }` plus extra fields where noted. Branch on `error_code`, not on the message.");
 	lines.push(errorTable([
 		[
 			"401",
-			"-",
-			"Missing/invalid JWT or title token.",
-			"Re-auth; check the Bearer token."
+			"`player_token_required`",
+			"This game requires a PST and none was sent.",
+			"Get a PST, retry."
+		],
+		[
+			"401",
+			"`invalid_player_token`",
+			"PST expired, malformed or signed by an unknown key (`reason` field).",
+			"Refresh (or re-issue if expired), retry once."
+		],
+		[
+			"401",
+			"`invalid_proof` / `guest_secret_required` / `user_token_required`",
+			"Proof signature wrong / install already has a guest identity / no user JWT.",
+			"Fix the client; for guest_secret, use the stored secret."
 		],
 		[
 			"403",
-			"-",
-			"Token belongs to another title, or non-admin tried an admin action, or player is banned.",
-			"Use this title's token / an admin JWT; surface ban to the player."
+			"`player_id_mismatch`",
+			"Body `player_id` differs from the PST.",
+			"Stop sending `player_id`."
+		],
+		[
+			"403",
+			"`player_banned`",
+			"Player is banned for this scope.",
+			"Show \"You can't join this game/lobby\" with **OK**. Do not retry."
+		],
+		[
+			"403",
+			"`not_lobby_member` / `not_host` / `group_access_denied`",
+			"Action needs membership / host / a group you are not in.",
+			"Rejoin or refresh lobby state; renegotiate with only your groups."
+		],
+		[
+			"403",
+			"`claim_audience_mismatch` / `guest_link_denied`",
+			"Handoff origin wrong / guest link secret wrong.",
+			"Restart sign-in."
+		],
+		[
+			"409",
+			"`stale_host_epoch`",
+			"You are not the current host epoch (`host_epoch` in body).",
+			"Step down, resync from `GET /lobbies/{id}`, reconnect to the new host."
+		],
+		[
+			"409",
+			"`stale_snapshot_sequence`",
+			"Snapshot sequence not newer.",
+			"Increase sequence."
 		],
 		[
 			"409",
 			"-",
 			"Lobby full/closed, server stale/draining/full, duplicate reservation, realm full, or ticket not active.",
-			"Pick another lobby/server/realm or retry after backoff."
+			"Show reason with **Retry** (another lobby/server) and **Leave**."
+		],
+		[
+			"410",
+			"`claim_expired`",
+			"Claim code used or expired.",
+			"Restart sign-in."
+		],
+		[
+			"413",
+			"`snapshot_too_large`",
+			"Over `max_bytes`.",
+			"Shrink the snapshot (send deltas or compress)."
 		],
 		[
 			"422",
-			"-",
-			"Validation error (e.g. missing player_id on a title-token call).",
-			"Fix the body; always send player_id from clients."
+			"`invalid_proof_key` / validation",
+			"Bad JWK or body.",
+			"Fix the body."
+		],
+		[
+			"429",
+			"`rate_limited`",
+			"`limit_scope` player/ip/title, `retry_after` seconds.",
+			"Wait `retry_after` + jitter; show \"Busy, retrying…\" with **Leave**."
+		],
+		[
+			"429",
+			"`lobby_limit_reached` / `snapshot_rate_limited`",
+			"Too many open lobbies / snapshots too frequent.",
+			"Close old lobbies / slow uploads."
 		]
+	], [
+		"HTTP",
+		"error_code",
+		"meaning",
+		"what your code must do (player UI)"
 	]));
+	lines.push("\nDisconnect reasons your UI must handle (from SDK `onReason`, events, and your own netcode): `peer_unreachable` (direct and relay both failed), `relay_unavailable` (no relay for this player or game), `host_lost` (host gone, no replacement: `match.ended`), `migrating` (between `host.migrating` and `host.migrated`). Each shows a short explanation plus **Retry** and **Leave**; `migrating` shows a spinner and only **Leave**.");
 	lines.push("\n## Rules / do NOT");
-	lines.push("- Do NOT ship `server_token` in a client. Only the dedicated server holds it.");
-	lines.push("- Do NOT omit `player_id` on title-token player calls (→ 422).");
-	lines.push("- Do NOT send gameplay netcode through lobby messages (control plane only, ≤4KB).");
+	lines.push("- Do NOT trust a `player_id` a peer sends you. Verify the PST and nonce proof (`/identity/verify` or JWKS) before accepting gameplay input from a peer.");
+	lines.push("- Do NOT send `player_id` in bodies once you send a PST; do NOT persist PSTs to disk; do NOT export the proof private key.");
+	lines.push("- Do NOT ship `server_token` or an admin JWT in a client. Only the dedicated server holds `server_token`.");
+	lines.push("- Do NOT poll faster than `fallback.suggested_interval_ms`; use ETag/304, back off when idle, and prefer the realtime socket.");
+	lines.push("- Do NOT keep simulating as host after `step_down: true` or a 409 `stale_host_epoch`. Always send `host_epoch` on owner-only calls.");
+	lines.push("- Do NOT send gameplay netcode through lobby messages or snapshots every frame (control plane only; messages ≤4KB; snapshots on checkpoints).");
+	lines.push("- Do NOT reuse another player's TURN credentials or keep them past `expires_at`; refresh and `restartIce()` before `refresh_at`.");
+	lines.push("- Do NOT retry 429s immediately; honor `retry_after`.");
 	lines.push("- Do NOT overfill zones manually — `enterZone` creates a new instance layer automatically.");
-	lines.push("- DO heartbeat servers every 30-60s and sessions/voice within their TTL or capacity is reclaimed.");
-	return lines.join("\n");
+	return lines.join("\n") + "\n";
 };
 var buildTechnicalLlmDoc = (titleId, context = {}) => {
 	const t = titleId;
@@ -7325,1163 +9035,6 @@ var REPORTS_CODE_LLM_TAB_DEFINITIONS = [
 ];
 var buildReportsCodeLlmDoc = (sectionKey, titleId, context = {}) => {
 	return (REPORTS_CODE_LLM_TAB_DEFINITIONS.find((item) => item.key === sectionKey) || REPORTS_CODE_LLM_TAB_DEFINITIONS[0]).build(titleId, context);
-};
-//#endregion
-//#region ../Glitch-React-Frontend/src/templates/marketing/component/section/titles/multiplayer_endpoints.js
-/**
-* Multiplayer API map shared by the Multiplayer admin page, its LLM export and
-* the Glitch MCP integration guides. Plain data only: no React imports.
-*/
-var MULTIPLAYER_ENDPOINTS = [
-	{
-		name: "Search lobbies",
-		method: "GET",
-		path: "/titles/{title_id}/multiplayer/lobbies",
-		event: "Before lobby.joined",
-		notes: "Filters public/invisible joinable lobbies by region, mode, map, type, and skill band."
-	},
-	{
-		name: "Create lobby",
-		method: "POST",
-		path: "/titles/{title_id}/multiplayer/lobbies",
-		event: "lobby.created",
-		notes: "Creates a party/lobby and inserts the owner as the first member."
-	},
-	{
-		name: "Join lobby",
-		method: "POST",
-		path: "/titles/{title_id}/multiplayer/lobbies/{lobby_id}/join",
-		event: "lobby.joined",
-		notes: "Idempotently joins or refreshes a member record."
-	},
-	{
-		name: "Leave lobby",
-		method: "POST",
-		path: "/titles/{title_id}/multiplayer/lobbies/{lobby_id}/leave",
-		event: "lobby.left",
-		notes: "Transfers owner or closes the lobby if everyone left."
-	},
-	{
-		name: "Assign server",
-		method: "POST",
-		path: "/titles/{title_id}/multiplayer/lobbies/{lobby_id}/server",
-		event: "lobby.server_assigned",
-		notes: "Owner-only handoff from lobby to registered game server."
-	},
-	{
-		name: "Lobby messages",
-		method: "GET/POST",
-		path: "/titles/{title_id}/multiplayer/lobbies/{lobby_id}/messages",
-		event: "lobby.message_sent",
-		notes: "Low-bandwidth control plane. Do not send gameplay or voice data here."
-	},
-	{
-		name: "List voice rooms",
-		method: "GET",
-		path: "/titles/{title_id}/multiplayer/voice/rooms",
-		event: "Voice room discovery",
-		notes: "Find lobby, server, party, or proximity voice rooms before joining."
-	},
-	{
-		name: "Create voice room",
-		method: "POST",
-		path: "/titles/{title_id}/multiplayer/voice/rooms",
-		event: "voice.room_created",
-		notes: "Creates a voice room and returns a participant voice_token for the owner."
-	},
-	{
-		name: "Join voice room",
-		method: "POST",
-		path: "/titles/{title_id}/multiplayer/voice/rooms/{voice_room_id}/join",
-		event: "voice.joined",
-		notes: "Idempotently joins a participant and returns a rotated voice_token."
-	},
-	{
-		name: "Voice heartbeat",
-		method: "POST",
-		path: "/multiplayer/voice/heartbeat",
-		event: "voice.heartbeat",
-		notes: "Participant-token route for mute/deafen/speaking state and TTL refresh."
-	},
-	{
-		name: "Voice packet",
-		method: "POST",
-		path: "/multiplayer/voice/packets",
-		event: "voice.packet_sent",
-		notes: "Sends Opus/audio, WebRTC signaling, or control packets. 16KB audio cap; 4KB non-audio cap."
-	},
-	{
-		name: "Poll voice packets",
-		method: "POST",
-		path: "/multiplayer/voice/poll",
-		event: "voice.packet_polled",
-		notes: "Polls ordered packets after a sequence. Defaults to excluding packets sent by the caller."
-	},
-	{
-		name: "Leave voice",
-		method: "POST",
-		path: "/multiplayer/voice/leave",
-		event: "voice.left",
-		notes: "Idempotently marks the participant left, transfers owner when possible, and closes empty rooms."
-	},
-	{
-		name: "Browse servers",
-		method: "GET",
-		path: "/titles/{title_id}/multiplayer/servers",
-		event: "Server browser refresh",
-		notes: "Returns public, fresh, non-full, available servers by default."
-	},
-	{
-		name: "Register server",
-		method: "POST",
-		path: "/titles/{title_id}/multiplayer/servers",
-		event: "server.registered",
-		notes: "Returns the one-time server_token. Store it only on the server process."
-	},
-	{
-		name: "Server heartbeat",
-		method: "POST",
-		path: "/titles/{title_id}/multiplayer/servers/{server_id}/heartbeat",
-		event: "server.heartbeat",
-		notes: "Dedicated server-token route. Call every 30-60 seconds."
-	},
-	{
-		name: "Reserve server",
-		method: "POST",
-		path: "/titles/{title_id}/multiplayer/servers/{server_id}/reserve",
-		event: "server.reserved",
-		notes: "Creates a short-lived connection reservation and returns reservation_token."
-	},
-	{
-		name: "Session heartbeat",
-		method: "POST",
-		path: "/multiplayer/sessions/heartbeat",
-		event: "session.heartbeat",
-		notes: "Keeps a reservation active while connecting or playing."
-	},
-	{
-		name: "Release session",
-		method: "POST",
-		path: "/multiplayer/sessions/release",
-		event: "session.released",
-		notes: "Releases capacity on disconnect or failed connect."
-	},
-	{
-		name: "Issue auth ticket",
-		method: "POST",
-		path: "/titles/{title_id}/multiplayer/auth-tickets",
-		event: "auth_ticket.issued",
-		notes: "Creates a short-lived player proof for P2P or dedicated server validation."
-	},
-	{
-		name: "Validate auth ticket",
-		method: "POST",
-		path: "/titles/{title_id}/multiplayer/auth-tickets/validate",
-		event: "auth_ticket.validated",
-		notes: "Trusted title/user validation. Set consume=true for one-time tickets."
-	},
-	{
-		name: "Server ticket validate",
-		method: "POST",
-		path: "/titles/{title_id}/multiplayer/servers/{server_id}/auth-tickets/validate",
-		event: "auth_ticket.validated",
-		notes: "Dedicated server-token validation endpoint."
-	},
-	{
-		name: "Favorites/history",
-		method: "GET/POST/DELETE",
-		path: "/titles/{title_id}/multiplayer/favorites",
-		event: "favorite.upserted",
-		notes: "Steam-like favorite and recent server entries."
-	}
-];
-/**
-* Field-level request/response reference for every endpoint in the API Map.
-*
-* Keyed by the endpoint `name` above. Each field is a tuple:
-*   [ fieldName, type, required (boolean), description ]
-* `req` (request) fields are what you send; `res` (response) fields are what you
-* get back. For title-token clients, `player_id` is required on player-scoped
-* calls; with a user JWT it defaults to the authenticated user.
-*/
-var MULTIPLAYER_ENDPOINT_FIELDS = {
-	"Search lobbies": {
-		note: "Query-string parameters. Exact-match filters except skill_band, which is used for near-sorting.",
-		req: [
-			[
-				"region",
-				"string",
-				false,
-				"Filter by region, e.g. \"us-central\"."
-			],
-			[
-				"game_mode",
-				"string",
-				false,
-				"Developer-defined mode, e.g. \"ranked_duos\"."
-			],
-			[
-				"map_name",
-				"string",
-				false,
-				"Developer-defined map filter."
-			],
-			[
-				"lobby_type",
-				"enum(public|invisible|friends_only|private)",
-				false,
-				"Visibility filter."
-			],
-			[
-				"skill_band",
-				"integer",
-				false,
-				"Target skill/rating used to sort nearest matches first."
-			],
-			[
-				"limit",
-				"integer (1-100)",
-				false,
-				"Max lobbies to return. Default 50."
-			]
-		],
-		res: [
-			[
-				"data",
-				"Lobby[]",
-				"Array of joinable, non-expired lobbies."
-			],
-			[
-				"data[].id",
-				"uuid",
-				"Lobby id to pass to join/leave/messages."
-			],
-			[
-				"data[].member_count / max_members",
-				"integer",
-				"Current vs maximum members."
-			],
-			[
-				"data[].state",
-				"enum(waiting|ready|in_game|closed)",
-				"Lobby lifecycle state."
-			]
-		]
-	},
-	"Create lobby": {
-		req: [
-			[
-				"player_id",
-				"string (≤128)",
-				false,
-				"Stable player id. Required for title-token clients."
-			],
-			[
-				"display_name",
-				"string (≤128)",
-				false,
-				"Owner display name shown to members."
-			],
-			[
-				"lobby_type",
-				"enum(public|invisible|friends_only|private)",
-				false,
-				"Default \"public\"."
-			],
-			[
-				"max_members",
-				"integer (1-250)",
-				false,
-				"Capacity. Default 8."
-			],
-			[
-				"region",
-				"string",
-				false,
-				"Region tag for search filtering."
-			],
-			[
-				"game_mode",
-				"string",
-				false,
-				"Developer-defined mode."
-			],
-			[
-				"map_name",
-				"string",
-				false,
-				"Developer-defined map."
-			],
-			[
-				"skill_band",
-				"integer",
-				false,
-				"Skill/rating bucket for matchmaking."
-			],
-			[
-				"metadata",
-				"object",
-				false,
-				"Arbitrary searchable key/values."
-			],
-			[
-				"expires_at",
-				"ISO datetime",
-				false,
-				"When the lobby auto-expires. Default +2h."
-			]
-		],
-		res: [[
-			"data",
-			"Lobby",
-			"Created lobby with the owner inserted as first member."
-		], [
-			"data.owner_player_id",
-			"string",
-			"The creating player becomes the owner."
-		]]
-	},
-	"Join lobby": {
-		req: [
-			[
-				"player_id",
-				"string (≤128)",
-				false,
-				"Joining player id. Required for title-token clients."
-			],
-			[
-				"display_name",
-				"string (≤128)",
-				false,
-				"Name shown to other members."
-			],
-			[
-				"ready",
-				"boolean",
-				false,
-				"Initial ready state."
-			],
-			[
-				"member_data",
-				"object",
-				false,
-				"Per-member payload (character, rank, etc.)."
-			]
-		],
-		res: [[
-			"data",
-			"LobbyMember",
-			"The joined/refreshed member record."
-		], [
-			"data.status",
-			"enum(joined|left|disconnected|kicked|banned)",
-			"Membership status."
-		]]
-	},
-	"Leave lobby": {
-		req: [[
-			"player_id",
-			"string (≤128)",
-			false,
-			"Leaving player id. Required for title-token clients."
-		]],
-		res: [[
-			"data",
-			"LobbyMember | null",
-			"Member marked left, or null if not present. Owner may transfer."
-		]]
-	},
-	"Assign server": {
-		note: "Owner-only. Hands the lobby off to a registered game server.",
-		req: [
-			[
-				"player_id",
-				"string",
-				false,
-				"Must be the lobby owner. Required for title-token clients."
-			],
-			[
-				"server_id",
-				"uuid",
-				true,
-				"A server registered to this title."
-			],
-			[
-				"state",
-				"enum(waiting|ready|in_game|closed)",
-				false,
-				"New lobby state. Default \"ready\"."
-			],
-			[
-				"joinable",
-				"boolean",
-				false,
-				"Usually set false at handoff. Default false."
-			]
-		],
-		res: [[
-			"data",
-			"Lobby",
-			"Lobby with server_id set."
-		]]
-	},
-	"Lobby messages": {
-		note: "GET lists messages; POST sends one. Low-bandwidth control plane only (≤4KB payload).",
-		req: [
-			[
-				"after_sequence",
-				"integer (GET)",
-				false,
-				"Return messages after this sequence number."
-			],
-			[
-				"limit",
-				"integer (GET)",
-				false,
-				"Max messages to return. Default 50."
-			],
-			[
-				"player_id",
-				"string (POST)",
-				false,
-				"Sender id. Must be a joined member. Required for title-token clients."
-			],
-			[
-				"message_type",
-				"enum(chat|binary|system|ready|invite|kick|voice) (POST)",
-				false,
-				"Default \"chat\"."
-			],
-			[
-				"payload",
-				"object/any (POST)",
-				true,
-				"Message body. JSON-encoded size must be ≤4KB."
-			]
-		],
-		res: [[
-			"data",
-			"Message | Message[]",
-			"Single created message (POST) or ordered list (GET)."
-		], [
-			"data.sequence",
-			"integer",
-			"Monotonic per-lobby ordering number."
-		]]
-	},
-	"List voice rooms": {
-		note: "Query-string filters for discovering rooms before joining.",
-		req: [
-			[
-				"lobby_id",
-				"uuid",
-				false,
-				"Only rooms attached to this lobby."
-			],
-			[
-				"server_id",
-				"uuid",
-				false,
-				"Only rooms attached to this server."
-			],
-			[
-				"topology",
-				"enum(lobby|server|party|proximity)",
-				false,
-				"Room topology filter."
-			],
-			[
-				"region",
-				"string",
-				false,
-				"Region filter."
-			],
-			[
-				"limit",
-				"integer",
-				false,
-				"Max rooms. Default 50."
-			]
-		],
-		res: [[
-			"data",
-			"VoiceRoom[]",
-			"Active voice rooms for the title."
-		]]
-	},
-	"Create voice room": {
-		req: [
-			[
-				"player_id",
-				"string",
-				false,
-				"Owner id. Required for title-token clients."
-			],
-			[
-				"lobby_id",
-				"uuid",
-				false,
-				"Attach the room to a lobby."
-			],
-			[
-				"server_id",
-				"uuid",
-				false,
-				"Attach the room to a server."
-			],
-			[
-				"provider",
-				"enum(glitch_relay|external)",
-				false,
-				"Relay via Glitch or an external SFU. Default glitch_relay."
-			],
-			[
-				"topology",
-				"enum(lobby|server|party|proximity)",
-				false,
-				"How participants are grouped."
-			],
-			[
-				"codec",
-				"enum(opus|pcm16|aac)",
-				false,
-				"Audio codec. Default opus."
-			],
-			[
-				"sample_rate",
-				"integer",
-				false,
-				"Hz. Default 48000."
-			],
-			[
-				"bitrate",
-				"integer",
-				false,
-				"bps. Default 24000."
-			],
-			[
-				"frame_duration_ms",
-				"integer",
-				false,
-				"Default 20."
-			],
-			[
-				"channels",
-				"integer",
-				false,
-				"Default 1 (mono)."
-			],
-			[
-				"max_participants",
-				"integer",
-				false,
-				"Capacity. Default 16."
-			],
-			[
-				"ttl_minutes",
-				"integer",
-				false,
-				"Owner participant token TTL. Default 30."
-			]
-		],
-		res: [
-			[
-				"voice_room",
-				"VoiceRoom",
-				"Created room."
-			],
-			[
-				"participant",
-				"VoiceParticipant",
-				"Owner participant record."
-			],
-			[
-				"voice_token",
-				"string",
-				"Owner participant token — returned once, use for heartbeat/packets."
-			]
-		]
-	},
-	"Join voice room": {
-		req: [
-			[
-				"player_id",
-				"string",
-				false,
-				"Joining player id. Required for title-token clients."
-			],
-			[
-				"display_name",
-				"string",
-				false,
-				"Name shown in the room."
-			],
-			[
-				"ttl_minutes",
-				"integer",
-				false,
-				"Participant token TTL. Default 30."
-			]
-		],
-		res: [
-			[
-				"room",
-				"VoiceRoom",
-				"The room, refreshed."
-			],
-			[
-				"participant",
-				"VoiceParticipant",
-				"Your participant record."
-			],
-			[
-				"voice_token",
-				"string",
-				"Your rotated participant token (returned once)."
-			]
-		]
-	},
-	"Voice heartbeat": {
-		note: "Participant-token route (no title_id in path). Call on an interval to hold the slot.",
-		req: [
-			[
-				"voice_token",
-				"string",
-				true,
-				"Participant token from create/join."
-			],
-			[
-				"muted",
-				"boolean",
-				false,
-				"Mute state. Muted participants cannot send audio."
-			],
-			[
-				"deafened",
-				"boolean",
-				false,
-				"Deafen state."
-			],
-			[
-				"speaking",
-				"boolean",
-				false,
-				"Speaking indicator."
-			],
-			[
-				"last_sequence",
-				"integer",
-				false,
-				"Highest packet sequence the client has consumed."
-			],
-			[
-				"ttl_minutes",
-				"integer",
-				false,
-				"Refresh the participant TTL. Default 30."
-			]
-		],
-		res: [[
-			"data",
-			"VoiceParticipant",
-			"Updated participant with current mute/deafen/speaking."
-		]]
-	},
-	"Voice packet": {
-		note: "Participant-token route. Carries Opus audio, WebRTC signaling, or control frames.",
-		req: [
-			[
-				"voice_token",
-				"string",
-				true,
-				"Participant token."
-			],
-			[
-				"packet_type",
-				"enum(audio|speaking|mute_state|offer|answer|ice|control)",
-				false,
-				"Default \"audio\"."
-			],
-			[
-				"payload",
-				"string",
-				true,
-				"Base64/opaque payload. Audio ≤16KB, non-audio ≤4KB."
-			],
-			[
-				"duration_ms",
-				"integer",
-				false,
-				"Audio frame duration."
-			]
-		],
-		res: [[
-			"data",
-			"VoicePacket",
-			"Stored packet with its sequence number."
-		]]
-	},
-	"Poll voice packets": {
-		note: "Participant-token route. Fallback transport when you are not using sockets.",
-		req: [
-			[
-				"voice_token",
-				"string",
-				true,
-				"Participant token."
-			],
-			[
-				"after_sequence",
-				"integer",
-				false,
-				"Return packets after this sequence."
-			],
-			[
-				"limit",
-				"integer",
-				false,
-				"Max packets. Default 50."
-			],
-			[
-				"exclude_self",
-				"boolean",
-				false,
-				"Skip packets you sent. Default true."
-			]
-		],
-		res: [[
-			"data",
-			"VoicePacket[]",
-			"Ordered packets from other participants."
-		]]
-	},
-	"Leave voice": {
-		note: "Participant-token route.",
-		req: [[
-			"voice_token",
-			"string",
-			true,
-			"Participant token."
-		]],
-		res: [[
-			"data",
-			"VoiceParticipant",
-			"Participant marked left. Empty rooms close automatically."
-		]]
-	},
-	"Browse servers": {
-		note: "Query-string filters. Returns public, fresh, non-full, available servers by default.",
-		req: [
-			[
-				"region",
-				"string",
-				false,
-				"Region filter."
-			],
-			[
-				"build_version",
-				"string",
-				false,
-				"Match a specific build."
-			],
-			[
-				"secure",
-				"boolean",
-				false,
-				"Only VAC-style secure servers."
-			],
-			[
-				"include_private",
-				"boolean",
-				false,
-				"Include private/unavailable — title administrators only (else 403)."
-			],
-			[
-				"limit",
-				"integer",
-				false,
-				"Max servers. Default 50."
-			]
-		],
-		res: [[
-			"data",
-			"Server[]",
-			"Matching servers with host, ports, capacity, tags, and rules."
-		]]
-	},
-	"Register server": {
-		note: "Call from the server process. Returns a one-time server_token — store it only there.",
-		req: [
-			[
-				"name",
-				"string",
-				true,
-				"Human-readable server name."
-			],
-			[
-				"server_type",
-				"enum(dedicated|listen|relay)",
-				false,
-				"Default \"dedicated\"."
-			],
-			[
-				"region",
-				"string",
-				false,
-				"Region tag."
-			],
-			[
-				"build_version",
-				"string",
-				false,
-				"Build identifier."
-			],
-			[
-				"host",
-				"string",
-				false,
-				"Public host/IP clients connect to."
-			],
-			[
-				"game_port",
-				"integer (1-65535)",
-				false,
-				"Game traffic port."
-			],
-			[
-				"query_port",
-				"integer (1-65535)",
-				false,
-				"Query/A2S port."
-			],
-			[
-				"transport",
-				"enum(udp|tcp|webrtc|relay)",
-				false,
-				"Default \"udp\"."
-			],
-			[
-				"max_players",
-				"integer",
-				false,
-				"Capacity. Default 16."
-			],
-			[
-				"secure",
-				"boolean",
-				false,
-				"Anti-cheat/secure flag."
-			],
-			[
-				"password_protected",
-				"boolean",
-				false,
-				"Whether a password is required."
-			],
-			[
-				"private",
-				"boolean",
-				false,
-				"Hide from the public browser."
-			],
-			[
-				"tags",
-				"string[]",
-				false,
-				"Searchable tags."
-			],
-			[
-				"rules",
-				"object",
-				false,
-				"Server rules/cvars shown in the browser."
-			]
-		],
-		res: [[
-			"server",
-			"Server",
-			"Registered server record."
-		], [
-			"server_token",
-			"string",
-			"One-time server secret for heartbeat and ticket validation."
-		]]
-	},
-	"Server heartbeat": {
-		note: "Dedicated server-token route. Call every 30-60s or the server drops from the browser.",
-		req: [
-			[
-				"server_token",
-				"string",
-				true,
-				"Secret from register."
-			],
-			[
-				"status",
-				"enum(active|available|draining|offline)",
-				false,
-				"Default \"active\"."
-			],
-			[
-				"current_players",
-				"integer",
-				false,
-				"Live player count (≤ max_players)."
-			],
-			[
-				"bot_players",
-				"integer",
-				false,
-				"Bot count (counted toward capacity)."
-			],
-			[
-				"rules",
-				"object",
-				false,
-				"Updated rules/cvars."
-			],
-			[
-				"metadata",
-				"object",
-				false,
-				"Updated metadata."
-			]
-		],
-		res: [[
-			"data",
-			"Server",
-			"Refreshed server with new heartbeat timestamp."
-		]]
-	},
-	"Reserve server": {
-		req: [
-			[
-				"player_id",
-				"string",
-				false,
-				"Reserving player id. Required for title-token clients."
-			],
-			[
-				"lobby_id",
-				"uuid",
-				false,
-				"Associate the reservation with a lobby."
-			],
-			[
-				"ttl_minutes",
-				"integer",
-				false,
-				"Reservation lifetime. Default 5."
-			]
-		],
-		res: [[
-			"session",
-			"Session",
-			"Reservation with connection_payload (host, ports, transport)."
-		], [
-			"reservation_token",
-			"string",
-			"One-time token used for session heartbeat/release."
-		]]
-	},
-	"Session heartbeat": {
-		note: "Reservation-token route (no title_id in path).",
-		req: [
-			[
-				"reservation_token",
-				"string",
-				true,
-				"Token from reserve."
-			],
-			[
-				"state",
-				"enum(reserved|active)",
-				false,
-				"Transition to active once connected."
-			],
-			[
-				"ttl_minutes",
-				"integer",
-				false,
-				"Extend the reservation. Default 5."
-			]
-		],
-		res: [[
-			"data",
-			"Session",
-			"Updated session; capacity is recovered if it expires."
-		]]
-	},
-	"Release session": {
-		note: "Reservation-token route. Frees the server slot on disconnect/failed connect.",
-		req: [[
-			"reservation_token",
-			"string",
-			true,
-			"Token from reserve."
-		]],
-		res: [[
-			"data",
-			"Session",
-			"Session marked released; server capacity is returned."
-		]]
-	},
-	"Issue auth ticket": {
-		req: [
-			[
-				"player_id",
-				"string",
-				false,
-				"Player the ticket proves. Required for title-token clients."
-			],
-			[
-				"remote_identity",
-				"string",
-				false,
-				"Bind the ticket to a server/session identity to check on validate."
-			],
-			[
-				"ttl_minutes",
-				"integer",
-				false,
-				"Ticket lifetime. Default 10."
-			]
-		],
-		res: [[
-			"ticket",
-			"AuthTicket",
-			"Ticket record (status/expiry)."
-		], [
-			"auth_ticket",
-			"string",
-			"One-time ticket string the client sends to the server."
-		]]
-	},
-	"Validate auth ticket": {
-		req: [
-			[
-				"auth_ticket",
-				"string",
-				true,
-				"Ticket string issued to the player."
-			],
-			[
-				"remote_identity",
-				"string",
-				false,
-				"Must match the identity the ticket was bound to."
-			],
-			[
-				"consume",
-				"boolean",
-				false,
-				"Set true for one-time use (marks the ticket consumed)."
-			]
-		],
-		res: [[
-			"valid",
-			"boolean",
-			"True when the ticket is active and matches."
-		], [
-			"ticket",
-			"AuthTicket",
-			"The validated (optionally consumed) ticket."
-		]]
-	},
-	"Server ticket validate": {
-		note: "Dedicated server-token validation endpoint (server validates the player).",
-		req: [
-			[
-				"server_token",
-				"string",
-				true,
-				"Server secret from register."
-			],
-			[
-				"auth_ticket",
-				"string",
-				true,
-				"Ticket the connecting player presented."
-			],
-			[
-				"remote_identity",
-				"string",
-				false,
-				"Identity the ticket must match."
-			],
-			[
-				"consume",
-				"boolean",
-				false,
-				"One-time consume on success."
-			]
-		],
-		res: [[
-			"valid",
-			"boolean",
-			"Whether the player proof is accepted."
-		], [
-			"ticket",
-			"AuthTicket",
-			"The validated ticket."
-		]]
-	},
-	"Favorites/history": {
-		note: "Player-scoped. GET lists, POST upserts, DELETE removes /favorites/{favorite_id}.",
-		req: [
-			[
-				"player_id",
-				"string",
-				false,
-				"Owner of the favorite. Required for title-token clients."
-			],
-			[
-				"kind",
-				"enum(favorite|history)",
-				false,
-				"Favorite vs recent-history entry."
-			],
-			[
-				"server_id",
-				"uuid",
-				false,
-				"Registered server to favorite (or use host+game_port)."
-			],
-			[
-				"name",
-				"string",
-				false,
-				"Display name."
-			],
-			[
-				"host",
-				"string",
-				false,
-				"Direct host for community servers."
-			],
-			[
-				"game_port",
-				"integer",
-				false,
-				"Direct port for community servers."
-			],
-			[
-				"metadata",
-				"object",
-				false,
-				"Arbitrary key/values."
-			]
-		],
-		res: [[
-			"data",
-			"Favorite | Favorite[]",
-			"Upserted entry (POST) or list (GET)."
-		], [
-			"deleted",
-			"boolean",
-			"Returned true by DELETE."
-		]]
-	}
 };
 //#endregion
 //#region ../Glitch-React-Frontend/src/templates/marketing/component/section/titles/games_admin_ai_setup.js
