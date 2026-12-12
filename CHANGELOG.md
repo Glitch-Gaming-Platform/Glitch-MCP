@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Multiplayer guide: `X-RateLimit-Reset` is sent only with 429s (with
+  `Retry-After`); every response carries `X-RateLimit-Limit` and
+  `X-RateLimit-Remaining`.
+
 ## 0.14.2 — December 11, 2026
 
 - Integration guides (resynced): multiplayer lobby `state` accepts only
