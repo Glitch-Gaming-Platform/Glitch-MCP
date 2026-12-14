@@ -1,0 +1,59 @@
+# Glitch MCP — Claude remote connector
+
+This package declares only Glitch's hosted HTTPS OAuth server. It does not
+bundle the local npm adapter, skills, hooks, agents, or an executable server.
+The directory listing slug is `glitch-mcp`. It is a review candidate, not a
+claim of Anthropic approval.
+
+## Capabilities and data practices
+
+The [repository README](../../README.md#hosted-connector-data-sources-opt-outs-and-consequential-actions)
+describes the sources of named business contacts (Steam support metadata,
+developer websites, public creator profiles and linked pages, Glitch account
+and campaign records, and CRM enrichment including Apollo), the privacy
+request address (support@invirtu.io), campaign unsubscribe behavior, limits,
+and all consequential action categories. The connector reads contact and
+campaign data; sends emails and playtest messages; can activate automated
+outreach; publishes/schedules posts and edits game pages; deletes templates,
+feedback and questions; archives games; changes or cancels billing plans
+(which can charge saved cards); changes roles, invitations, game permissions,
+runtime tokens and connected accounts. Some authorized sales tools export
+contact records to CSV. Access is scoped by the authenticated user and role.
+
+## Setup and examples
+
+Connect to https://api.glitch.fun/mcp with OAuth, then choose an authorized game.
+
+- Compare my game with similar Steam releases.
+- Show wishlist and session trends for my game over the last 30 days.
+- Find Twitch-active games similar to mine, without sending outreach.
+
+For an authentication problem reconnect with the intended Glitch account.
+For permission errors verify the game access and business role in the Glitch
+dashboard. Contact https://www.glitch.fun/support for unresolved problems.
+Privacy: https://www.glitch.fun/privacy.
+
+## Review readiness checklist (December 2026)
+
+- [x] Manifest, remote MCP configuration, documentation and support links.
+- [x] Disclose send, publish, delete, payment and access-changing capabilities.
+- [x] State known contact sources and existing privacy-request address.
+- [ ] Document applicable lawful basis and source rights for third-party
+  contacts; verify deletion, objections and suppression across campaigns,
+  or remove contact-returning tools from the directory connector.
+- [ ] Verify payment-plan changes have human-in-the-loop safeguards accepted
+  by Anthropic, or exclude financial transaction tools from the directory
+  profile. Do not claim that confirmation alone meets the policy.
+- [ ] Refresh the portal's captured tool list against the actual remote catalog;
+  audit annotations (including open-world and destructive operations), names,
+  descriptions, returned personal data, error handling and response limits.
+- [ ] Verify a dedicated sample-data reviewer account and run every exposed
+  tool in an isolated test environment; do not send real outreach or charge cards.
+- [ ] Confirm privacy disclosures cover the MCP data flow and third-party
+  sources; verify support, source permissions, retention and removal procedures.
+- [ ] Assess whether token-issuing, media generation, ad-related and financial
+  capabilities fit the directory policy; restrict the exposed surface if needed.
+- [ ] Resubmit only when the review representations are accurate.
+
+References: https://support.claude.com/en/articles/13145358-anthropic-software-directory-policy
+and https://code.claude.com/docs/en/plugins/manifest-reference.

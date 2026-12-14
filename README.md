@@ -6,6 +6,72 @@ Glitch MCP makes marketing your game feel like coding. Instead of leaving Codex,
 
 More Info Here: https://www.glitch.fun/publishers/agents
 
+## Hosted connector: data sources, opt-outs and consequential actions
+
+The Claude directory connector uses the hosted OAuth MCP server at
+`https://api.glitch.fun/mcp`, not the local npm adapter. Access is subject to
+the signed-in user's game, business role, subscription and server permissions.
+
+### Business contact data and removal requests
+
+The server can expose named creators' and business contacts' professional
+email addresses and social profile links, including paginated contact lists
+and, for authorized sales accounts, CSV exports of market research contacts.
+Sources implemented in Glitch include Steam storefront/support metadata,
+developer and publisher websites, public Twitch and YouTube creator
+profiles, linked social profiles and link-in-bio pages, Glitch account and
+campaign registration records, and existing CRM enrichment records including
+Apollo-sourced contacts. These sources are not proof of consent to marketing
+or a lawful basis for every record.
+
+A listed person can request correction, removal, or an objection to contact
+processing by emailing **support@invirtu.io** (the address published in
+Glitch's [privacy policy](https://www.glitch.fun/privacy)), with the subject
+"Business contact removal" and the profile or business contact to identify.
+Campaign invite and follow-up emails include campaign unsubscribe links.
+Opting out marks that invitation unsubscribed; scheduled email and Twitter
+follow-ups exclude it, and direct MCP replies reject unsubscribed or rescinded
+invitations. A campaign-specific unsubscribe is not a global database removal.
+Users must respect objections and must not evade opt-outs using another campaign.
+
+**Directory review readiness:** the legal basis for storing and redistributing
+third-party contact records, source licensing, and the end-to-end removal and
+cross-campaign suppression process require documented confirmation by Glitch
+before the connector can be represented as satisfying Anthropic's contact-data
+requirement. Public availability of contact information alone does not establish
+a lawful basis. This notice does not assert consent or a completed legitimate
+interests assessment.
+
+### What the hosted tools can do
+
+Read operations retrieve authorized game, market, creator, playtest, analytics,
+social, billing, and account records. Some results contain personal information,
+such as business contacts, campaign replies and playtest feedback. The server
+also exposes consequential operations:
+
+| Action | Hosted tool capabilities and effects |
+| --- | --- |
+| Send messages | Activate/resume campaigns, enable automated invitations and follow-ups, accept or onboard creators by email, send campaign replies/test emails, send playtest messages and invitations, email or resend business invitations. Changing sourcing or templates can change recipients or text of future outreach. |
+| Publish and modify | Create or update public game-page text, images, gallery and genres; create/update/schedule social posts and retry failed publication; create schedulers and tracking links; import remote media; create or update campaigns, playtests, feedback forms and multiplayer settings. |
+| Delete, cancel or archive | Delete business outreach templates, playtest questions, feedback forms and individual feedback responses; archive games (pauses associated activity), revoke invites and runtime tokens, disconnect social accounts, remove Steam financial keys, cancel subscriptions. Deletion and revocation may be irreversible. |
+| Payment and billing | Read plans, invoices and masked payment methods; change business subscriptions (Stripe can prorate and charge the saved card), cancel subscriptions, and set creator campaign compensation terms. Changing payment terms is not itself a creator payout. Do not describe this as a connector with no financial effects. |
+| Change access | Invite/remove business members, change roles, grant/revoke/replace game permissions, create/revoke install, deployment or hosting tokens, connect/disconnect social accounts, set/remove Steam financial keys, alter verified multiplayer identity requirements. Tokens and keys are sensitive. |
+| Export and external services | Export sales research contacts to a private expiring CSV link; retrieve public catalog and social research; import media from remote URLs. |
+
+The granular hosted operation wrapper requires `confirm=true` for write
+operations. Approval must cover the exact action and consequences, especially
+external sends, publishing, deletion, access changes and charges. Confirmation
+is not an independent identity check or a guarantee that all underlying
+services have equivalent safeguards. A separate end-to-end review is needed
+for financial operations and all current tools. The local adapter offers
+additional hosting, build, deployment, commerce and development features
+documented below; those are not bundled as an executable local server in the
+Claude remote-connector package.
+
+See [Claude connector package and review checklist](distribution/claude/README.md).
+For support and troubleshooting see [authentication](docs/auth.md) and
+[Glitch support](https://www.glitch.fun/support).
+
 ## AI Game Development Workflows
 
 The MCP bundles the same 25 public prompts shown on the [AI Game Development Prompts page](https://www.glitch.fun/publishers/tools/ai-game-development-prompts). Prompt ids and deep links stay stable, and every prompt requires the developer or agent to create or update the game's documentation.

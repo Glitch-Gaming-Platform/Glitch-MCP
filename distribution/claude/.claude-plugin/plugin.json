@@ -1,0 +1,17 @@
+{
+  "name": "glitch-mcp",
+  "version": "1.0.0",
+  "description": "Game research, analytics and authorized marketing, messaging, publishing, deletion, billing and access management through Glitch's hosted OAuth connector.",
+  "author": {
+    "name": "Glitch",
+    "email": "support@invirtu.io",
+    "url": "https://www.glitch.fun/"
+  },
+  "homepage": "https://www.glitch.fun/publishers/mcp-marketing",
+  "repository": "https://github.com/Glitch-Gaming-Platform/Glitch-MCP",
+  "license": "MIT",
+  "documentationUrl": "https://github.com/Glitch-Gaming-Platform/Glitch-MCP",
+  "supportUrl": "https://www.glitch.fun/support",
+  "privacyPolicyUrl": "https://www.glitch.fun/privacy",
+  "termsOfServiceUrl": "https://www.glitch.fun/terms"
+}

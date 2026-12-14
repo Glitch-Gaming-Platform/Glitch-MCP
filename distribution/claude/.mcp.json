@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "glitch": {
+      "type": "http",
+      "url": "https://api.glitch.fun/mcp"
+    }
+  }
+}
