@@ -14,6 +14,9 @@
 - Steam games get a weekly wishlist report loop (toward about 7,000 wishlists; 50 to 100 a day
   before a beat) and a weekly market report; influencer outreach guidance covers two follow-ups,
   about 20 lookalike games, volume in the thousands and having keys ready before outreach.
+- Guided setup now also covers playtesting, Steam wishlists and market research, and any single
+  area can be set up later with glitch_get_game_setup_plan and only that goal (finished steps come
+  back as done). `loops_only: true` returns just the recurring loops for a game set up earlier.
 
 ## 0.15.0 — December 12, 2026
 

@@ -297,7 +297,9 @@ const gameSetupPlanInput = z.object({
   ...optionalTitleShape,
   answers: z
     .record(z.string(), z.union([z.string(), z.array(z.string())]))
-    .describe("Answers keyed by glitch_start_game_setup question id. Multi-choice answers are arrays of option values, e.g. { goals: [\"social\", \"ads\"], game_platforms: [\"steam\"] }.")
+    .optional()
+    .describe("Answers keyed by glitch_start_game_setup question id. Multi-choice answers are arrays of option values, e.g. { goals: [\"social\", \"ads\"], game_platforms: [\"steam\"] }. To set up one area later, pass only that goal, e.g. { goals: [\"playtesting\"] }. Optional with loops_only."),
+  loops_only: z.boolean().optional().describe("Return only the recurring loops (scheduled reports and the weekly creator sourcing refresh), for a game that is already set up.")
 });
 
 const socialOperationInput = z.object({
@@ -1547,7 +1549,7 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
   defineTool(
     "glitch_start_game_setup",
     "Start Guided Game Setup",
-    "Start a guided setup for the game. Returns what Glitch already knows (connected social and ad accounts, campaigns, hosting, tracking) and the interview: each question's id, text, why it matters, options, which goals it applies to (ask_when) and a suggested answer from existing data. Ask the developer these questions a few at a time, using your client's built-in question tool when it has one (AskUserQuestion in Claude Code, ask_user in Gemini CLI, request_user_input in Codex for single-choice questions), otherwise in chat; skip ones whose goals were not chosen, then call glitch_get_game_setup_plan with the answers. Setup covers social media, influencer campaigns, paid ads, analytics and website hosting; game distribution through Glitch, with cloud saves, leaderboards, achievements, multiplayer and purchases, is optional. Changes nothing.",
+    "Start a guided setup for the game. Returns what Glitch already knows (connected social and ad accounts, campaigns, hosting, tracking) and the interview: each question's id, text, why it matters, options, which goals it applies to (ask_when) and a suggested answer from existing data. Ask the developer these questions a few at a time, using your client's built-in question tool when it has one (AskUserQuestion in Claude Code, ask_user in Gemini CLI, request_user_input in Codex for single-choice questions), otherwise in chat; skip ones whose goals were not chosen, then call glitch_get_game_setup_plan with the answers. Setup covers social media, influencer campaigns, paid ads, analytics, website hosting, playtesting, Steam wishlists and market research; game distribution through Glitch, with cloud saves, leaderboards, achievements, multiplayer and purchases, is optional. Changes nothing.",
     gameSetupStartInput,
     true,
     async (client, input) => {
@@ -1565,12 +1567,15 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
   defineTool(
     "glitch_get_game_setup_plan",
     "Get Guided Game Setup Plan",
-    "Turn the developer's answers to glitch_start_game_setup into an ordered setup plan. Returns phases of steps with status (todo, done, needs_decision, skipped), the npm tool to call (npm_tool, plus operation for glitch_social_operation and glitch_influencer_campaign_operation) with arguments, integration guide sections to read before writing code, dashboard links for steps done in Glitch, whether the step needs the developer's approval, and how to verify it; plus open_questions still to ask. Changes nothing.",
+    "Turn the developer's answers to glitch_start_game_setup into an ordered setup plan, for the whole game or one area at a time (also after the first setup; finished steps come back as done). loops_only=true returns only the recurring loops. Returns phases of steps with status (todo, done, needs_decision, skipped), the npm tool to call (npm_tool, plus operation for glitch_social_operation and glitch_influencer_campaign_operation) with arguments, integration guide sections to read before writing code, dashboard links for steps done in Glitch, whether the step needs the developer's approval, and how to verify it; plus open_questions still to ask. Changes nothing.",
     gameSetupPlanInput,
     true,
     async (client, input) => {
       const titleId = client.resolveTitleId(input.title_id);
-      const data = await client.socialOperation(titleId, "setup.plan", { answers: input.answers as JsonObject });
+      const data = await client.socialOperation(titleId, "setup.plan", {
+        ...(input.answers ? { answers: input.answers as JsonObject } : {}),
+        ...(input.loops_only ? { loops_only: true } : {})
+      });
       return toolSuccess({
         title: "Glitch setup plan",
         summary: "Work through the steps in order, skip steps marked done, and ask the developer before every step that requires approval.",

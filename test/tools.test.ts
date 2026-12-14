@@ -529,6 +529,10 @@ describe("Glitch MCP tools", () => {
     expect(plan.isError).toBeUndefined();
     expect(mock.requests[1]?.url).toBe("https://mcp.example.test/mcp/v1/titles/title_default/social/operations/setup.plan");
     expect(JSON.parse(String(mock.requests[1]?.init?.body))).toEqual({ arguments: { answers: { goals: ["social", "ads"], website: "own" } }, confirm: false });
+
+    const loops = await callTool("glitch_get_game_setup_plan", client, { loops_only: true });
+    expect(loops.isError).toBeUndefined();
+    expect(JSON.parse(String(mock.requests[2]?.init?.body))).toEqual({ arguments: { loops_only: true }, confirm: false });
   });
 
   it("retrieves the authoritative social capability catalog", async () => {
