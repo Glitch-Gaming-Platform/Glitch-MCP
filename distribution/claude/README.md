@@ -41,9 +41,10 @@ Privacy: https://www.glitch.fun/privacy.
 - [x] Manifest, remote MCP configuration, documentation and support links.
 - [x] Disclose send, publish, delete, payment and access-changing capabilities.
 - [x] State known contact sources and existing privacy-request address.
-- [ ] Document applicable lawful basis and source rights for third-party
-  contacts; verify deletion, objections and suppression across campaigns,
-  or remove contact-returning tools from the directory connector.
+- [x] Identify the intended lawful basis and research/partnership purpose.
+  See [preliminary legitimate interests assessment](legitimate-interests-assessment.md).
+- [ ] Complete necessity and balancing review, confirm source rights and
+  verify removal and suppression across campaigns, or restrict the contact tools.
 - [ ] Verify payment-plan changes have human-in-the-loop safeguards accepted
   by Anthropic, or exclude financial transaction tools from the directory
   profile. Do not claim that confirmation alone meets the policy.

@@ -38,13 +38,21 @@ follow-ups exclude it, and direct MCP replies reject unsubscribed or rescinded
 invitations. A campaign-specific unsubscribe is not a global database removal.
 Users must respect objections and must not evade opt-outs using another campaign.
 
-**Directory review readiness:** the legal basis for storing and redistributing
-third-party contact records, source licensing, and the end-to-end removal and
-cross-campaign suppression process require documented confirmation by Glitch
-before the connector can be represented as satisfying Anthropic's contact-data
-requirement. Public availability of contact information alone does not establish
-a lawful basis. This notice does not assert consent or a completed legitimate
-interests assessment.
+**Purpose and lawful basis:** Glitch's legitimate business interest is game
+industry market research, identifying relevant professional creator and studio
+partnerships, and facilitating relevant business-to-business communications.
+Where GDPR or UK GDPR applies, the intended basis for processing publicly
+available professional contact data for these purposes is legitimate interests
+(Article 6(1)(f)), only where the purpose, necessity and balancing tests support
+that basis. Research does not imply consent to outreach; electronic marketing
+must separately comply with applicable consent and opt-out rules. A person
+may object to direct marketing or request removal at development@glitch.fun.
+
+The [preliminary legitimate interests assessment](distribution/claude/legitimate-interests-assessment.md)
+records the proposed purpose, limitations and outstanding verification.
+Source rights, historical record provenance, proportionality of bulk exports,
+and end-to-end removal and cross-campaign suppression still need confirmation
+before reliance on this basis is certified for the entire contact database.
 
 ### What the hosted tools can do
 
