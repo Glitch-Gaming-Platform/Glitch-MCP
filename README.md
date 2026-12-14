@@ -17,16 +17,20 @@ the signed-in user's game, business role, subscription and server permissions.
 The server can expose named creators' and business contacts' professional
 email addresses and social profile links, including paginated contact lists
 and, for authorized sales accounts, CSV exports of market research contacts.
-Sources implemented in Glitch include Steam storefront/support metadata,
-developer and publisher websites, public Twitch and YouTube creator
-profiles, linked social profiles and link-in-bio pages, Glitch account and
-campaign registration records, and existing CRM enrichment records including
-Apollo-sourced contacts. These sources are not proof of consent to marketing
-or a lawful basis for every record.
+Glitch's stated policy is to collect externally sourced business contact
+information only from publicly available sources, including Steam storefront
+and support metadata, developer and publisher websites, public Twitch and
+YouTube profiles, linked public social profiles and link-in-bio pages. CRM
+enrichment records, including Apollo-sourced contacts, must meet this same
+public-source restriction; individual historical records have not been
+independently audited for provenance. Private account and campaign records
+provided by users are separate from external contact sourcing and are subject
+to authorization. Public availability alone does not establish consent to
+marketing or a lawful basis for every record.
 
 A listed person can request correction, removal, or an objection to contact
-processing by emailing **support@invirtu.io** (the address published in
-Glitch's [privacy policy](https://www.glitch.fun/privacy)), with the subject
+processing by emailing **development@glitch.fun** (Glitch's designated support and contact-removal
+address), with the subject
 "Business contact removal" and the profile or business contact to identify.
 Campaign invite and follow-up emails include campaign unsubscribe links.
 Opting out marks that invitation unsubscribed; scheduled email and Twitter

@@ -8,10 +8,13 @@ claim of Anthropic approval.
 ## Capabilities and data practices
 
 The [repository README](../../README.md#hosted-connector-data-sources-opt-outs-and-consequential-actions)
-describes the sources of named business contacts (Steam support metadata,
-developer websites, public creator profiles and linked pages, Glitch account
-and campaign records, and CRM enrichment including Apollo), the privacy
-request address (support@invirtu.io), campaign unsubscribe behavior, limits,
+describes Glitch's public-source-only external business contact collection
+policy (Steam support metadata, developer websites, public creator profiles
+and linked pages). CRM enrichment, including Apollo-sourced records, must
+meet the same public-source restriction. User-provided account and campaign
+records are separately authorized. The designated support and contact removal
+address is development@glitch.fun. The README also explains campaign
+unsubscribe behavior, limits,
 and all consequential action categories. The connector reads contact and
 campaign data; sends emails and playtest messages; can activate automated
 outreach; publishes/schedules posts and edits game pages; deletes templates,
@@ -30,7 +33,7 @@ Connect to https://api.glitch.fun/mcp with OAuth, then choose an authorized game
 
 For an authentication problem reconnect with the intended Glitch account.
 For permission errors verify the game access and business role in the Glitch
-dashboard. Contact https://www.glitch.fun/support for unresolved problems.
+dashboard. Contact development@glitch.fun for support or contact removal requests.
 Privacy: https://www.glitch.fun/privacy.
 
 ## Review readiness checklist (December 2026)
