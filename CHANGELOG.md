@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.15.1 — December 14, 2026
+
+- Server instructions: after a game is set up, offer to schedule recurring loops in the
+  developer's AI client (Claude Code `/loop` or `/schedule`, a scheduled task, or cron) from
+  `recurring_loops` in `glitch_get_game_setup_plan`. Influencer campaigns need a weekly Twitch
+  creator sourcing refresh, and developers are told creator replies usually take at least a
+  week. Every area also gets an optional daily report (creator replies, social posts and
+  failures, player analytics, playtests).
+
 ## 0.15.0 — December 12, 2026
 
 - Multiplayer settings and health from the MCP: new `glitch_get_multiplayer_settings`,

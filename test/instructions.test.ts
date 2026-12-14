@@ -23,4 +23,11 @@ describe("Glitch MCP server instructions", () => {
     expect(GLITCH_SERVER_INSTRUCTIONS).toContain("Normal Node/SSR entries, streamed-native/noVNC frontends, generic container images");
     expect(GLITCH_SERVER_INSTRUCTIONS).toContain("custom Pixel Streaming frontends");
   });
+
+  it("asks for a weekly creator sourcing loop and optional daily reports", () => {
+    expect(GLITCH_SERVER_INSTRUCTIONS).toContain("weekly Twitch creator sourcing refresh");
+    expect(GLITCH_SERVER_INSTRUCTIONS).toContain("at least a week");
+    expect(GLITCH_SERVER_INSTRUCTIONS).toContain("recurring_loops");
+    expect(GLITCH_SERVER_INSTRUCTIONS).toContain("optional daily reports");
+  });
 });
