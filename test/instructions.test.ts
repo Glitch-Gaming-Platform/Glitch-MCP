@@ -30,5 +30,7 @@ describe("Glitch MCP server instructions", () => {
     expect(GLITCH_SERVER_INSTRUCTIONS).toContain("recurring_loops");
     expect(GLITCH_SERVER_INSTRUCTIONS).toContain("optional daily reports");
     expect(GLITCH_SERVER_INSTRUCTIONS).toContain("weekly content creation loop");
+    expect(GLITCH_SERVER_INSTRUCTIONS).toContain("weekly wishlist report");
+    expect(GLITCH_SERVER_INSTRUCTIONS).toContain("two follow-ups");
   });
 });

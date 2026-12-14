@@ -11,6 +11,9 @@
 - Social media also gets a weekly content creation loop: a one-time gameplay to MP4 converter
   and guardrails document, then three to four new in-game-asset clips each week, left as drafts
   and shaped by past post performance.
+- Steam games get a weekly wishlist report loop (toward about 7,000 wishlists; 50 to 100 a day
+  before a beat) and a weekly market report; influencer outreach guidance covers two follow-ups,
+  about 20 lookalike games, volume in the thousands and having keys ready before outreach.
 
 ## 0.15.0 — December 12, 2026
 
