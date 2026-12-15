@@ -1469,7 +1469,7 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
     }
   ),
 
-  defineTool("glitch_get_billing_status", "Get Billing Status", "Check whether this game has Glitch MCP access. Glitch MCP is $10/month per game and starts with a 3-day free trial for new customers (card required; cancel before it ends and nothing is charged). Every paid Glitch plan includes it. Returns the active plan, the free trial status (trial end date, first charge date, whether it is canceled), monthly Glitch Agent runs left, and the subscribe link.", billingInput, true, async (client, input) => {
+  defineTool("glitch_get_billing_status", "Get Billing Status", "Check whether this game has Glitch MCP access. Glitch MCP is $10/month per game; there is no free trial. Every paid Glitch plan includes it. Returns the active plan, the status of a free trial that started earlier (trial end date, first charge date, whether it is canceled), monthly Glitch Agent runs left, and the subscribe link.", billingInput, true, async (client, input) => {
     const titleId = client.resolveTitleId(input.title_id);
     const data = await client.billingStatus(titleId);
     const trial = mcpTrialFrom(data);
@@ -1478,7 +1478,7 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
       summary: data.has_access === true
         ? (trial?.is_trialing === true ? "Glitch MCP is active for this game on a free trial." : "Glitch MCP is active for this game.")
         : trial?.available === true
-          ? "Glitch MCP needs a subscription for this game: start a 3-day free trial, then $10/month per game, or use any paid Glitch plan."
+          ? "Glitch MCP needs a subscription for this game: start a free trial, then $10/month per game, or use any paid Glitch plan."
           : "Glitch MCP needs a subscription for this game: $10/month per game, or any paid Glitch plan.",
       data,
       bodyMarkdown: presentBilling(data),
@@ -1489,7 +1489,7 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
   defineTool(
     "glitch_cancel_mcp_subscription",
     "Cancel Glitch MCP Subscription",
-    "Cancel this game's Glitch MCP plan when the developer asks you to. During the 3-day free trial: nothing is charged, and MCP access continues until the trial ends. After the trial (a paid plan): the plan stops right away and access ends now. Plans that come from a business plan or the distribution fee are managed on the business account's subscribe page and are not canceled here. Call glitch_get_billing_status first, tell the developer exactly which of these will happen, and only then call this with confirm=true. Needs an MCP credential with community:billing held by a business account owner.",
+    "Cancel this game's Glitch MCP plan when the developer asks you to. During a free trial that started earlier: nothing is charged, and MCP access continues until the trial ends. After the trial (a paid plan): the plan stops right away and access ends now. Plans that come from a business plan or the distribution fee are managed on the business account's subscribe page and are not canceled here. Call glitch_get_billing_status first, tell the developer exactly which of these will happen, and only then call this with confirm=true. Needs an MCP credential with community:billing held by a business account owner.",
     z.object({
       ...optionalTitleShape,
       confirm: z.boolean().default(false).describe("Must be true. The developer asked to cancel and was told what happens to access and billing.")

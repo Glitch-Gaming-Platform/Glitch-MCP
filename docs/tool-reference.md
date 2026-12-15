@@ -301,12 +301,12 @@ runs used and left this month, and the subscribe link. Glitch MCP is $10/month
 per game, and every paid Glitch plan includes it. This tool works without a
 subscription so a developer can see the price and subscribe.
 
-New customers start the $10/month plan with a **3-day free trial**. A card is
-required to start it; nothing is charged if the trial is canceled before it
-ends, and the first $10 is charged when it ends. One trial per customer.
+There is no free trial for new subscriptions (new trials ended on December 15,
+2026). A free trial that started before then continues until it ends, and
 `mcp_subscription.trial` reports it:
 
-- `available`: a free trial can be started for this game.
+- `available` / `offered`: always `false` now; `unavailable_reason` is
+  `trial_not_offered`.
 - `is_trialing`, `trial_ends_at`, `first_charge_at`, `first_charge_amount_usd`
   (dates are UTC ISO-8601).
 - `cancel_at_period_end` / `access_ends_at`: the trial was canceled; access

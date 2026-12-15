@@ -199,9 +199,8 @@ Every paid plan on [glitch.fun/publishers/pricing](https://www.glitch.fun/publis
 also includes MCP access, and so does paying a game's one-time $10
 distribution fee.
 
-- New customers start with a **3-day free trial**. A card is required, nothing is
-  charged if you cancel before the trial ends, and the first $10 is charged when it
-  ends. One trial per customer.
+- There is no free trial: the plan is charged when you subscribe. Free trials that
+  started before December 15, 2026 continue until they end.
 - Subscribe from the game's MCP page: `https://www.glitch.fun/mcp/titles/<title_id>`.
 - Cancel the trial or plan from the business account's subscribe page
   (`https://www.glitch.fun/communities/<business_account_id>/subscribe`) or ask your AI

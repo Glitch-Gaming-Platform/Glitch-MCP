@@ -278,7 +278,7 @@ export function presentBilling(data: JsonObject): string {
       const amount = typeof trial.first_charge_amount_usd === "number" ? `$${trial.first_charge_amount_usd}` : "the plan price";
       lines.push(`**Free trial:** ends ${endsAt || "soon"}. First charge of ${amount} on ${utcDate(trial.first_charge_at) || endsAt || "the trial end date"} unless canceled before then (glitch_cancel_mcp_subscription).`);
     }
-  } else if (!hasAccess && trial.available === false && str(trial.unavailable_reason) && str(trial.unavailable_reason) !== "already_has_access") {
+  } else if (!hasAccess && trial.available === false && str(trial.unavailable_reason) && !["already_has_access", "trial_not_offered"].includes(str(trial.unavailable_reason) as string)) {
     lines.push("**Free trial:** not available for this account (one trial per customer), so billing starts when you subscribe.");
   }
   if (hasAccess && str(mcp.active_plan_name)) {

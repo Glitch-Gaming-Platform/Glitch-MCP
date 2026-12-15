@@ -397,7 +397,7 @@ describe("Glitch MCP tools", () => {
     }));
   });
 
-  it("offers the 3-day free trial from glitch_get_billing_status when the game can start one", async () => {
+  it("does not offer a free trial from glitch_get_billing_status now that new trials ended", async () => {
     const mock = createFetchMock(() => jsonResponse({ data: {
       title_id: "title_default",
       has_access: false,
@@ -405,16 +405,17 @@ describe("Glitch MCP tools", () => {
       mcp_subscription: {
         has_access: false,
         status: "subscription_required",
-        plan: { key: "basic_10", name: "Glitch MCP", monthly_usd: 10, price_label: "$10/month per game", trial_days: 3 },
-        trial: { available: true, trial_days: 3, is_trialing: false, card_required: true }
+        plan: { key: "basic_10", name: "Glitch MCP", monthly_usd: 10, price_label: "$10/month per game", trial_offered: false, trial_days: 0, trial_label: null, trial_terms: null },
+        trial: { available: false, offered: false, trial_days: 0, is_trialing: false, unavailable_reason: "trial_not_offered", card_required: false }
       }
     } }));
     const client = new GlitchClient(config, mock.fetch);
     const result = await callTool("glitch_get_billing_status", client, {});
     const text = result.content.map((item) => ("text" in item ? item.text : "")).join("\n");
 
-    expect(text).toContain("start a 3-day free trial, then $10/month per game");
-    expect(text).toContain("Start a 3-day free trial (card required, nothing charged if canceled before it ends), then $10/month per game");
+    expect(text).toContain("Glitch MCP needs a subscription for this game: $10/month per game, or any paid Glitch plan.");
+    expect(text).toContain("Subscribe for $10/month per game");
+    expect(text).not.toMatch(/free trial/i);
     expect(text).not.toMatch(/\$0\.\d/);
   });
 
