@@ -699,6 +699,18 @@ The `integration_verified` flag remains truthful evidence, and opt-in verificati
 still checks real payment, fulfillment and handoff facts. Actual provider/account,
 market and revenue rules remain enforced.
 
+### Glitch Credits
+
+Glitch Credits is a cross-game player wallet run by Glitch. Games need no
+integration changes: catalog products gain `credit_price` and `accepts_credits`,
+and credits are spent only in the Glitch-hosted checkout after the player
+confirms. Games never see the balance and cannot spend credits. Developers can opt
+out (`glitch_update_microtransaction_credits_settings`), override a product's
+credit price (`glitch_set_microtransaction_product_credit_price`), read the setting
+(`glitch_get_microtransaction_credits_settings`) and see credit-funded earnings
+(`glitch_get_microtransaction_credits_earnings`). Both writes need `confirm: true`.
+Details: [docs/microtransactions.md](docs/microtransactions.md#glitch-credits).
+
 
 ### Direct influencer campaign MCP operations
 

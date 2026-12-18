@@ -16,7 +16,7 @@ try {
   throw new Error('Could not read pure public backend commerce schemas. Start the local PHP container; this audit does not boot the application, connect to a database or call a provider.');
 }
 
-const tools = new Map(microtransactionToolDefinitions.filter(tool => tool.description.includes('/operations/')).map(tool => [tool.description.match(/\/operations\/([a-z.]+);/)[1], tool]));
+const tools = new Map(microtransactionToolDefinitions.filter(tool => tool.description.includes('/operations/')).map(tool => [tool.description.match(/\/operations\/([a-z._]+);/)[1], tool]));
 assert.deepEqual([...tools.keys()].sort(), operations.map(operation => operation.operation).sort(), 'Every backend MCP operation needs an explicit tool');
 
 function nonNull(schema) {
@@ -39,21 +39,30 @@ function compare(server, local, path) {
   if (server.additionalProperties && typeof server.additionalProperties === 'object') compare(server.additionalProperties, local.additionalProperties, `${path}.*`);
 }
 
+// Glitch Credits writes are the only operations that require an explicit
+// developer confirm=true (backend returns 409 confirmation_required without it).
+const CONFIRMED_OPERATIONS = new Set(['credits.settings.update', 'products.credit_price.set']);
+
 for (const operation of operations) {
   const tool = tools.get(operation.operation);
+  const confirmed = CONFIRMED_OPERATIONS.has(operation.operation);
+  // confirm is an MCP approval flag, not a resource field: compare it on neither side.
+  const server = { ...operation.input_schema, properties: { ...(operation.input_schema.properties || {}) }, required: (operation.input_schema.required || []).filter(key => key !== 'confirm') };
+  delete server.properties.confirm;
   const local = z.toJSONSchema(tool.validationSchema, { io: 'input', unrepresentable: 'any' });
   delete local.properties.title_id;
   delete local.properties.confirm;
   local.required = (local.required || []).filter(key => key !== 'title_id' && key !== 'confirm');
-  assert.deepEqual(local.required.sort(), operation.input_schema.required.slice().sort(), `${operation.operation} required fields`);
+  assert.deepEqual(local.required.sort(), server.required.slice().sort(), `${operation.operation} required fields`);
   const method = operation.http_method || operation._method;
   assert(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(method), `${operation.operation} must expose its actual HTTP method`);
   assert.equal(typeof operation.mutates, 'boolean', `${operation.operation} must expose mutation metadata independent of confirmation`);
   assert.equal(tool.readOnlyHint, !operation.mutates, `${operation.operation} truthful read-only annotation`);
   assert.equal(tool.destructiveHint, operation.mutates, `${operation.operation} truthful mutation annotation`);
-  assert.equal(operation.requires_confirmation, false, `${operation.operation} must not require a custom confirmation`);
+  assert.equal(operation.requires_confirmation, confirmed, confirmed ? `${operation.operation} must require confirm=true` : `${operation.operation} must not require a custom confirmation`);
+  if (confirmed) assert(tool.description.includes('Requires confirm=true'), `${operation.operation} tool must document confirm=true`);
   assert.equal(operation.requires_human_approval, false, `${operation.operation} must not require a custom human approval`);
   assert(tool.description.includes(operation.ability), `${operation.operation} ability must be documented exactly`);
-  compare(operation.input_schema, local, operation.operation);
+  compare(server, local, operation.operation);
 }
-console.log(`Commerce schema parity passed: ${operations.length} real backend operations; argument names, required fields, nested enums/limits/formats, abilities and truthful HTTP/mutation metadata with no custom approval gates.`);
+console.log(`Commerce schema parity passed: ${operations.length} real backend operations; argument names, required fields, nested enums/limits/formats, abilities and truthful HTTP/mutation metadata with custom approval gates only on the Glitch Credits writes (${[...CONFIRMED_OPERATIONS].join(', ')}).`);

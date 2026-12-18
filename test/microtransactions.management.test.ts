@@ -185,6 +185,68 @@ describe("direct commerce management contracts", () => {
     expect((schema.properties?.webhook_secret as { writeOnly?: boolean }).writeOnly).toBe(true);
   });
 
+  it("routes Glitch Credits reads directly and gates credits writes on confirm=true", async () => {
+    const productId = "10000000-0000-4000-8000-000000000005";
+    const mock = createFetchMock(request => jsonResponse({ data: { operation: request.url.split("/").at(-1), result: { accept_glitch_credits: true, credits_per_usd: 100, minimum_credit_price: 50, live_enabled: false } } }));
+    const client = new GlitchClient(config, mock.fetch);
+    const base = `${config.apiBaseUrl}/mcp/v1/titles/${titleId}/microtransactions/operations/`;
+
+    expect((await invoke("glitch_get_microtransaction_credits_settings", client)).isError).toBeUndefined();
+    expect(mock.requests.at(-1)?.url).toBe(base + "credits.settings.get");
+    expect(mock.requests.at(-1)?.body).toEqual({ arguments: {} });
+    expect((await invoke("glitch_get_microtransaction_credits_earnings", client, { environment: "live" })).isError).toBeUndefined();
+    expect(mock.requests.at(-1)?.url).toBe(base + "credits.earnings.get");
+    expect(mock.requests.at(-1)?.body).toEqual({ arguments: { environment: "live" } });
+    for (const name of ["glitch_get_microtransaction_credits_settings", "glitch_get_microtransaction_credits_earnings"]) {
+      expect(definition(name).readOnlyHint).toBe(true);
+    }
+
+    // Without confirm=true nothing is sent.
+    const before = mock.requests.length;
+    for (const [name, args] of [
+      ["glitch_update_microtransaction_credits_settings", { accept_glitch_credits: false }],
+      ["glitch_update_microtransaction_credits_settings", { accept_glitch_credits: false, confirm: false }],
+      ["glitch_set_microtransaction_product_credit_price", { product_id: productId, credit_price: 450 }],
+      ["glitch_update_microtransaction_settings", { accept_glitch_credits: false }],
+    ] as const) {
+      const denied = await invoke(name, client, args);
+      expect(denied.isError, name).toBe(true);
+      expect(denied.structuredContent?.code).toBe("confirmation_required");
+      expect(definition(name).readOnlyHint).toBe(false);
+      expect(definition(name).destructiveHint).toBe(true);
+    }
+    expect(mock.requests).toHaveLength(before);
+
+    // Bounds: 50..100000 or null.
+    for (const credit_price of [49, 100001, 12.5]) {
+      expect((await invoke("glitch_set_microtransaction_product_credit_price", client, { product_id: productId, credit_price, confirm: true })).isError).toBe(true);
+    }
+    expect(mock.requests).toHaveLength(before);
+
+    await invoke("glitch_update_microtransaction_credits_settings", client, { accept_glitch_credits: false, confirm: true });
+    expect(mock.requests.at(-1)?.url).toBe(base + "credits.settings.update");
+    expect(mock.requests.at(-1)?.body).toEqual({ arguments: { accept_glitch_credits: false, confirm: true } });
+    await invoke("glitch_set_microtransaction_product_credit_price", client, { product_id: productId, credit_price: 450, confirm: true });
+    expect(mock.requests.at(-1)?.url).toBe(base + "products.credit_price.set");
+    expect(mock.requests.at(-1)?.body).toEqual({ arguments: { product_id: productId, credit_price: 450, confirm: true } });
+    await invoke("glitch_set_microtransaction_product_credit_price", client, { product_id: productId, credit_price: null, confirm: true });
+    expect(mock.requests.at(-1)?.body).toEqual({ arguments: { product_id: productId, credit_price: null, confirm: true } });
+    await invoke("glitch_update_microtransaction_settings", client, { accept_glitch_credits: true, confirm: true });
+    expect(mock.requests.at(-1)?.body).toEqual({ arguments: { accept_glitch_credits: true } });
+  });
+
+  it("accepts an optional credit_price on product create and update", async () => {
+    const mock = createFetchMock(request => jsonResponse({ data: { operation: request.url.split("/").at(-1), result: { id: orderId, credit_price: 500, credit_price_override: 500, accepts_credits: true } } }));
+    const client = new GlitchClient(config, mock.fetch);
+    const product = { sku: "gold.500", name: "500 Gold", type: "currency", prices: [{ currency: "USD", country: "*", amount_minor: 499 }], grants: [{ key: "gold", quantity: 500, kind: "consumable" }] };
+    expect((await invoke("glitch_create_microtransaction_product", client, { ...product, credit_price: 500 })).isError).toBeUndefined();
+    expect((mock.requests.at(-1)?.body as any).arguments.credit_price).toBe(500);
+    expect((await invoke("glitch_update_microtransaction_product", client, { product_id: orderId, credit_price: null })).isError).toBeUndefined();
+    expect((mock.requests.at(-1)?.body as any).arguments).toEqual({ product_id: orderId, credit_price: null });
+    expect((await invoke("glitch_create_microtransaction_product", client, { ...product, credit_price: 10 })).isError).toBe(true);
+    expect(mock.requests).toHaveLength(2);
+  });
+
   it("retains write-only discovery schemas while redacting secret values and schema defaults", () => {
     const result = sanitizeMicrotransactionResult({
       operations: [{ input_schema: { type: "object", properties: { webhook_secret: { type: "string", minLength: 16, maxLength: 512, writeOnly: true, default: "never-return-this-value" } } } }],

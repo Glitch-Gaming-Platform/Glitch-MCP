@@ -2,7 +2,10 @@
 
 Authorized title-scoped commerce operations execute directly. There is no custom
 confirmation, human-review, proposal/approval/resume workflow. Legacy `confirm`
-is optional and ignored. Authentication, current title membership, abilities,
+is optional and ignored. The one exception is the Glitch Credits writes
+(`credits.settings.update`, `products.credit_price.set`, and `accept_glitch_credits`
+on `settings.update`), which need `confirm: true` after the developer has seen
+the change and agreed. See [Glitch Credits](#glitch-credits). Authentication, current title membership, abilities,
 input validation, immutable financial/inventory records and factual external
 provider availability remain mandatory. Writes are truthfully annotated as
 mutations; do not label them read-only to bypass a host's own controls.
@@ -11,7 +14,8 @@ Start with `glitch_get_microtransaction_capabilities` and
 `glitch://microtransactions/setup`. The same authenticated catalog is available at
 `glitch://titles/{title_id}/microtransactions/capabilities`. Each operation has
 `input_schema`, examples, required `ability`, `http_method`, `mutates` and output
-description; both custom approval flags are false.
+description; both custom approval flags are false except `requires_confirmation`
+on the two Glitch Credits writes.
 
 **Prefer direct REST API access. No npm or SDK prerequisite.** Use MCP to configure
 the catalog/providers/settings, then use the native fetch/HTTP starter in
@@ -161,6 +165,10 @@ human-readable results. Empty/malformed success envelopes are errors, not succes
 | glitch_get_microtransaction_order | orders.get | commerce:read | Order/detail, role-redacted |
 | glitch_reconcile_microtransaction_order | orders.reconcile | commerce:finance | Original-provider reconciliation |
 | glitch_get_microtransaction_earnings | earnings.get | commerce:finance | Read financial state |
+| glitch_get_microtransaction_credits_settings | credits.settings.get | commerce:read | Read Glitch Credits acceptance |
+| glitch_update_microtransaction_credits_settings | credits.settings.update | commerce:write | Opt out/in of Glitch Credits; needs confirm=true |
+| glitch_set_microtransaction_product_credit_price | products.credit_price.set | commerce:write | Set/clear a product's credit price; needs confirm=true |
+| glitch_get_microtransaction_credits_earnings | credits.earnings.get | commerce:finance | Read credit-funded earnings and payout sweeps |
 | glitch_list_microtransaction_refunds | refunds.list | commerce:finance | Paginated refund discovery |
 | glitch_get_microtransaction_refund | refunds.get | commerce:finance | Read one refund |
 | glitch_refund_microtransaction_order | refunds.create | commerce:finance | Execute idempotent refund |
@@ -281,6 +289,50 @@ Media IDs to products/branding. Generic, title-gallery and social-library media
 must be uploaded separately through commerce; do not relink them. Read existing
 products before retrying an uncertain create;
 name-only updates must not reset omitted status/media/prices/defaults.
+
+## Glitch Credits
+
+Glitch Credits is a cross-game player wallet run by Glitch. One credit is worth
+US$0.01 of list value (100 credits = US$1). Credits cannot be cashed out,
+transferred or gifted.
+
+**Games need no integration changes.** The REST starter, handoff claim, own-order
+and entitlement reads, and server deliveries work the same way for card and
+credit purchases.
+
+- Catalog products gain `credit_price` (integer or null) and `accepts_credits`
+  (boolean). Show them only as labels.
+- Credits are spent only in the Glitch-hosted checkout, after the player confirms
+  the price. Games cannot call a spend endpoint, `gl_player_` tokens never get
+  wallet scope, and the player's balance is never exposed to games or developers.
+- Developers can opt out per title with `accept_glitch_credits` (default `true`):
+  `glitch_update_microtransaction_credits_settings` with `confirm: true`.
+- Each product's credit price defaults to its USD price (100 credits per US$1,
+  rounded up). Override it with `glitch_set_microtransaction_product_credit_price`
+  (`credit_price` 50–100000, or `null` to go back to the default) or with
+  `credit_price` on product create/update. Products without a USD price and no
+  override, or priced below the 50-credit minimum, do not accept credits. Product
+  responses add `credit_price` (effective), `credit_price_override` and
+  `accepts_credits`; a running sale adds `discount.credit_price`.
+- Credit orders show `payment_method: 'glitch_credits'` and `credits_spent`.
+  Server-fulfillment delivery payloads gain
+  `payment_method: 'glitch_credits' | 'card' | 'xsolla'`; grant the same items
+  whatever the payment method.
+- Mobile-store builds hide credits. Send the build's `distribution_channel`
+  (`web`, `steam`, `itch`, `ios_app_store`, `google_play`, ...) on the public
+  catalog request; mobile-store channels return no credit pricing.
+- `glitch_get_microtransaction_credits_earnings` (`commerce:finance`) reports
+  credit-funded orders, credits spent and gross, commission, developer, held,
+  released, reversed, available and paid amounts per currency, plus payout sweeps.
+  Credit-funded earnings are paid by periodic payout sweeps after the reserve
+  period, once the per-currency minimum is reached, with Stripe Connect payout
+  fees deducted. Do not add currencies together or promise held amounts.
+- Developers cannot refund a player's credit top-up; Glitch support handles those.
+  Refunding a credit-funded order returns the credits to the player's wallet.
+
+Before either credits write, read the current value
+(`glitch_get_microtransaction_credits_settings` or the product), tell the developer
+exactly what will change and only then send `confirm: true`.
 
 ## Orders, refunds and delivery recovery
 
