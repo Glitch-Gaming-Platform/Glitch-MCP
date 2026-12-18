@@ -546,6 +546,16 @@ Restore after player-token expiry: anonymous-safe \`POST /restore-sessions\` wit
 - Achievement events are earned progress, not authority to mint paid currency. Define purchased-vs-earned reward and duplicate ownership behavior. Purchases do not submit leaderboard scores; separate ranked play from paid boosts when appropriate.
 - Preserve original provider/account/environment for refunds after routing changes. Follow server-recorded refund recovery; never silently rebill or erase unrelated progress.
 
+## Glitch Credits (cross-game player wallet)
+Players can buy Glitch Credits once on Glitch and spend them in any game that sells through Glitch checkout. Denomination: 100 credits = US$1 of list value. For your game this is just another payment method in the hosted checkout.
+- **No game integration changes.** Keep opening the Glitch-hosted checkout overlay exactly as above. The checkout shows "Pay with Glitch Credits" next to card when the product accepts credits; the player sees the credit price and their own balance and must press an explicit confirmation button. Entitlements, handoff, claim, restore and receipts work unchanged.
+- **Catalog:** products gain \`credit_price\` (whole credits, or null) and \`accepts_credits\` (boolean). By default the credit price is derived from the product's USD price (100 credits per $1, rounded up); a developer override (\`credit_price\`, 50–100000) replaces it, and active sales discount the credit price too. Products without a USD price and no override, or below 50 credits, are card-only. The public catalog accepts an optional \`distribution_channel\` (web, steam, itch, ios_app_store, google_play, ...); mobile-store builds (App Store, Google Play) must pass their channel so credits are hidden there.
+- **Security model:** credits are spent only inside the Glitch-hosted checkout with player confirmation. There is NO game-callable spend API and no balance endpoint for games; \`gl_player_\` tokens never get wallet scope. \`POST /consume\` stays for your own per-title consumables only. Never ask a player for wallet details in your game.
+- **Opt out / overrides:** \`accept_glitch_credits\` (default true) in \`PUT /settings\` turns credits off for the whole game. Set per-product overrides with \`credit_price\` on product create/update (null clears the override). Settings responses include \`credits: {credits_per_usd, minimum_credit_price, live_enabled}\`.
+- **MCP:** \`credits.settings.get\`, \`credits.settings.update\` \`{accept_glitch_credits, confirm:true}\`, \`products.credit_price.set\` \`{product_id, credit_price, confirm:true}\` and \`credits.earnings.get\` \`{environment}\`. Unlike other commerce operations, the two credits updates require confirm=true: without it they return 409 with code confirmation_required and a preview. Show the developer that preview and get a clear yes before resending with confirm=true.
+- **Server deliveries:** signed delivery payloads gain \`payment_method\`: \`"glitch_credits"\`, \`"card"\` or \`"xsolla"\`. Treat it as informational; grant from the authoritative order and entitlements exactly as before.
+- **Orders and earnings:** credit-paid orders have \`provider: "glitch_credits"\`, \`payment_method: "glitch_credits"\` and \`credits_spent\`. \`GET /credits/earnings?environment=\` (commerce:finance) reports per currency: credits spent, gross, commission, developer share, held, available and paid, plus payout sweeps. Earnings come from the currency the player paid for the credits. Credit-funded earnings are held for the reserve period, then paid through periodic payouts once the balance reaches the payout minimum; Stripe Connect payout fees are deducted. Refunding a credit-paid order returns credits to the player's wallet. Developers cannot refund credit top-ups; only Glitch support can.
+
 ## MCP setup — discover schema, then execute
 Trusted coding assistants use a title-scoped MCP token, never a game/runtime token. Authorized commerce operations execute directly: do not create a proposal, human-review, approval or resume workflow for them. Normal deliberate Save controls in the browser are not a prerequisite for MCP execution. An MCP client may independently enforce its own tool-trust or permission UI; Glitch's direct API does not bypass that client security.
 \`GET /mcp/v1/titles/${titleId}/microtransactions/capabilities\` is the source of truth for supported operations, exact JSON argument schemas, ability requirements, examples and factual availability. Fetch it before writes; do not infer arbitrary fields or use marketing approval tools for commerce.
@@ -8684,7 +8694,7 @@ var INTEGRATION_GUIDES = [
 	{
 		key: "microtransactions",
 		name: "Microtransactions",
-		description: "Direct REST checkout, verified inventory, products, providers, refunds and delivery webhooks.",
+		description: "Direct REST checkout, verified inventory, products, providers, refunds, delivery webhooks and Glitch Credits (cross-game wallet) settings.",
 		page: "microtransactions",
 		build: (titleId, context) => buildMicrotransactionsLlmDoc(titleId, context)
 	},

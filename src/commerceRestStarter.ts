@@ -1,4 +1,15 @@
-/** Canonical copyable browser source. Keep it dependency-free for HTTP/MCP guides. */
+/**
+ * Canonical copyable browser source. Keep it dependency-free for HTTP/MCP guides.
+ * The source below must stay byte-identical to the frontend's commerceRestStarter.js
+ * (parity-tested), so change both together.
+ *
+ * Glitch Credits: this starter needs no changes. Catalog products may carry
+ * credit_price/accepts_credits (informational only); credits are spent solely in the
+ * Glitch-hosted checkout after player confirmation, the gl_player_ token held here never
+ * gets wallet scope, and no balance is ever returned to the game. The claim, own-order and
+ * entitlement reads are identical for card and credit purchases. Mobile-store builds
+ * should send their distribution_channel on the catalog request so credits stay hidden.
+ */
 export const COMMERCE_REST_STARTER_SOURCE = String.raw`function createGlitchRestShop(config) {
   const win = window, doc = document;
   const uuid = value => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);

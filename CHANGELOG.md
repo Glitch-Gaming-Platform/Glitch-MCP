@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.16.0 — December 11, 2026
+
+- Glitch Credits (a cross-game player wallet run by Glitch). New commerce tools:
+  `glitch_get_microtransaction_credits_settings` (`credits.settings.get`),
+  `glitch_update_microtransaction_credits_settings` (`credits.settings.update`, opt out
+  or back in with `accept_glitch_credits`), `glitch_set_microtransaction_product_credit_price`
+  (`products.credit_price.set`, 50–100000 credits or `null` for the USD-derived default)
+  and `glitch_get_microtransaction_credits_earnings` (`credits.earnings.get`). The two
+  writes need `confirm: true`, as does `accept_glitch_credits` on
+  `glitch_update_microtransaction_settings`. Product create/update accept an optional
+  `credit_price`.
+- Games need no integration changes. The setup guide, REST tutorial, docs and README
+  explain that credits are spent only in the Glitch-hosted checkout after the player
+  confirms, games never see the balance, mobile-store builds hide credits through
+  `distribution_channel`, server deliveries gain `payment_method: 'glitch_credits'`,
+  and credit-funded earnings are paid by periodic payout sweeps.
+- `scripts/check-microtransaction-contract.mjs` accepts operation names with
+  underscores and expects `requires_confirmation` only on the two credits writes.
+
 ## 0.14.0 — December 9, 2026
 
 - Glitch MCP 3-day free trial (card required, one per customer, then $10/month):

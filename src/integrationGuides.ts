@@ -90,7 +90,8 @@ const MCP_GUIDE_NOTES: Record<IntegrationGuideKey, readonly string[]> = {
   ],
   microtransactions: [
     "Manage the catalog, providers, settings, orders and refunds with the commerce tools; start with `glitch_get_microtransaction_capabilities` and the glitch://microtransactions/setup resource.",
-    "Products: `glitch_list_microtransaction_products`, `glitch_create_microtransaction_product`, `glitch_update_microtransaction_product`. Settings: `glitch_update_microtransaction_settings`. Integration check: `glitch_verify_microtransaction_integration`."
+    "Products: `glitch_list_microtransaction_products`, `glitch_create_microtransaction_product`, `glitch_update_microtransaction_product`. Settings: `glitch_update_microtransaction_settings`. Integration check: `glitch_verify_microtransaction_integration`.",
+    "Glitch Credits needs no game changes: `glitch_get_microtransaction_credits_settings`, `glitch_update_microtransaction_credits_settings` (opt-out, confirm=true), `glitch_set_microtransaction_product_credit_price` (per-product override, confirm=true) and `glitch_get_microtransaction_credits_earnings`."
   ],
   distribution: [
     "Manage stores without the dashboard: start with `glitch_get_distribution`, connect a store with `glitch_connect_distribution_store`, and always dry-run `glitch_submit_distribution` before a real push.",
