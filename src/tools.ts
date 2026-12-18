@@ -1511,6 +1511,28 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
   ),
 
   defineTool(
+    "glitch_redeem_trial_code",
+    "Redeem Glitch MCP Promo Trial Code",
+    "Only when the developer says Glitch gave them a promo trial code (from a newsletter, an event or a personal invite). Checks the code, and with title_id whether that game can use it, and returns redeem_url: the page where the developer picks the game and adds a card. Nothing is charged until the trial ends; then the $10/month plan starts unless they cancel first. Cards are never entered here. Never guess, invent or suggest codes. Needs the developer's own Glitch user token, not a title token.",
+    z.object({
+      code: z.string().min(1).max(80).describe("The promo code exactly as the developer gave it."),
+      title_id: z.string().uuid().optional().describe("Optional game to check; defaults to none.")
+    }),
+    true,
+    async (client, input) => {
+      const data = await client.redeemTrialCode(input.code, input.title_id);
+      const days = typeof data.trial_days === "number" ? data.trial_days : undefined;
+      const url = typeof data.redeem_url === "string" ? data.redeem_url : undefined;
+      return toolSuccess({
+        title: "Glitch MCP promo trial code is valid",
+        summary: `${days ? `${days}-day trial. ` : ""}Open the link to pick the game and add a card. Nothing is charged until the trial ends.`,
+        data,
+        links: url ? [{ name: "Start the trial", url }] : []
+      });
+    }
+  ),
+
+  defineTool(
     "glitch_resume_mcp_subscription",
     "Keep Glitch MCP Subscription",
     "Undo a Glitch MCP free trial cancellation while the trial is still running, when the developer asks to keep the plan. The first $10 charge then happens when the trial ends. A plan that already ended cannot be resumed: subscribe again from the game's MCP page. Needs an MCP credential with community:billing held by a business account owner.",

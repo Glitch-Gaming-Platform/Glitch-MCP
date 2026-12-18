@@ -54,6 +54,7 @@ describe("Glitch MCP tools", () => {
       "glitch_upload_game_media",
       "glitch_get_billing_status",
       "glitch_cancel_mcp_subscription",
+      "glitch_redeem_trial_code",
       "glitch_resume_mcp_subscription",
       "glitch_get_social_capabilities",
       "glitch_start_game_setup",
@@ -488,6 +489,25 @@ describe("Glitch MCP tools", () => {
     expect(mock.requests[0]?.url).toBe("https://mcp.example.test/mcp/v1/titles/title_default/billing/resume");
     expect(mock.requests[0]?.init?.method).toBe("POST");
     expect(text).toContain("Your trial continues. The first charge happens when the trial ends.");
+  });
+
+  it("checks a promo trial code with glitch_redeem_trial_code and returns the page to add a card", async () => {
+    const mock = createFetchMock(() => jsonResponse({ data: {
+      valid: true,
+      trial_days: 30,
+      card_required: true,
+      redeem_url: "https://app.example.test/mcp-trial/r/substack25"
+    } }));
+    const client = new GlitchClient(config, mock.fetch);
+
+    const result = await callTool("glitch_redeem_trial_code", client, { code: "SUBSTACK25" });
+    const text = result.content.map((item) => ("text" in item ? item.text : "")).join("\n");
+
+    expect(mock.requests[0]?.url).toBe("https://mcp.example.test/mcp/v1/promo-trial/redeem");
+    expect(mock.requests[0]?.init?.method).toBe("POST");
+    expect(JSON.parse(String(mock.requests[0]?.init?.body))).toEqual({ code: "SUBSTACK25" });
+    expect(text).toContain("30-day trial");
+    expect(text).toContain("https://app.example.test/mcp-trial/r/substack25");
   });
 
   it("returns the $10/month Glitch MCP subscribe link when a tool is payment blocked", async () => {

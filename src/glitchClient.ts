@@ -362,6 +362,10 @@ export class GlitchClient {
     return this.http.post<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/billing/resume`, {});
   }
 
+  async redeemTrialCode(code: string, titleId?: string): Promise<JsonObject> {
+    return this.http.post<JsonObject>("/mcp/v1/promo-trial/redeem", titleId ? { code, title_id: titleId } : { code });
+  }
+
   // --- Managed game website hosting ---
   async hostingDashboard(titleId: string): Promise<JsonObject> {
     return this.http.get<JsonObject>(`/titles/${segment(titleId)}/hosting`);
