@@ -1,6 +1,6 @@
 {
   "name": "glitch-mcp",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Game research, analytics and authorized marketing, messaging, publishing, deletion, billing and access management through Glitch's hosted OAuth connector.",
   "author": {
     "name": "Glitch",

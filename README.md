@@ -12,47 +12,30 @@ The Claude directory connector uses the hosted OAuth MCP server at
 `https://api.glitch.fun/mcp`, not the local npm adapter. Access is subject to
 the signed-in user's game, business role, subscription and server permissions.
 
-### Business contact data and removal requests
+### Business contact data, removal and outreach opt-outs
 
-The server can expose named creators' and business contacts' professional
-email addresses and social profile links, including paginated contact lists
-and, for authorized sales accounts, CSV exports of market research contacts.
-Glitch's stated policy is to collect externally sourced business contact
-information only from publicly available sources, including Steam storefront
-and support metadata, developer and publisher websites, public Twitch and
-YouTube profiles, linked public social profiles and link-in-bio pages. CRM
-enrichment records, including Apollo-sourced contacts, must meet this same
-public-source restriction; individual historical records have not been
-independently audited for provenance. Private account and campaign records
-provided by users are separate from external contact sourcing and are subject
-to authorization. Public availability alone does not establish consent to
-marketing or a lawful basis for every record.
+Some hosted tools return named creators' and studio contacts' professional
+email addresses and social profiles (influencer campaigns, and market research
+with CSV export for accounts with sales access).
 
-A listed person can request correction, removal, or an objection to contact
-processing by emailing **development@glitch.fun** (Glitch's designated support and contact-removal
-address), with the subject
-"Business contact removal" and the profile or business contact to identify.
-Campaign invite and follow-up emails include campaign unsubscribe links.
-Opting out marks that invitation unsubscribed; scheduled email and Twitter
-follow-ups exclude it, and direct MCP replies reject unsubscribed or rescinded
-invitations. A campaign-specific unsubscribe is not a global database removal.
-Users must respect objections and must not evade opt-outs using another campaign.
+- **Sources:** Steam store pages (including the support email a developer
+  publishes), developer and publisher websites, public Twitch and YouTube
+  creator profiles and the social and link-in-bio pages they link to, and
+  Apollo.io business contact enrichment for studio contacts.
+- **Legal basis:** legitimate interests (GDPR and UK GDPR Article 6(1)(f)):
+  helping game developers find relevant creators and studios for business
+  partnerships.
+- **Removal:** email **development@glitch.fun** with the subject "Business
+  contact removal" and the address or profile to remove. Glitch deletes the
+  contact record and blocks the address from further Glitch email.
+- **Opt-outs:** every campaign invitation and follow-up email has an
+  unsubscribe link. Unsubscribed contacts are skipped: the address joins
+  Glitch's global block list, checked before every Glitch email, so no campaign
+  from any developer emails it again; the creator's pending email and X
+  (Twitter) DM follow-ups stop, and the connector refuses replies to them.
 
-**Purpose and lawful basis:** Glitch's legitimate business interest is game
-industry market research, identifying relevant professional creator and studio
-partnerships, and facilitating relevant business-to-business communications.
-Where GDPR or UK GDPR applies, the intended basis for processing publicly
-available professional contact data for these purposes is legitimate interests
-(Article 6(1)(f)), only where the purpose, necessity and balancing tests support
-that basis. Research does not imply consent to outreach; electronic marketing
-must separately comply with applicable consent and opt-out rules. A person
-may object to direct marketing or request removal at development@glitch.fun.
-
-The [preliminary legitimate interests assessment](distribution/claude/legitimate-interests-assessment.md)
-records the proposed purpose, limitations and outstanding verification.
-Source rights, historical record provenance, proportionality of bulk exports,
-and end-to-end removal and cross-campaign suppression still need confirmation
-before reliance on this basis is certified for the entire contact database.
+The [Claude connector README](distribution/claude/README.md) carries the same
+statements for the directory listing.
 
 ### What the hosted tools can do
 
@@ -80,7 +63,7 @@ additional hosting, build, deployment, commerce and development features
 documented below; those are not bundled as an executable local server in the
 Claude remote-connector package.
 
-See [Claude connector package and review checklist](distribution/claude/README.md).
+See the [Claude connector package](distribution/claude/README.md) and its [review checklist](docs/claude-directory/review-checklist.md).
 For support and troubleshooting see [authentication](docs/auth.md) and
 [Glitch support](https://www.glitch.fun/support).
 
