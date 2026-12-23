@@ -281,6 +281,20 @@ export function presentBilling(data: JsonObject): string {
   } else if (!hasAccess && trial.available === false && str(trial.unavailable_reason) && !["already_has_access", "trial_not_offered"].includes(str(trial.unavailable_reason) as string)) {
     lines.push("**Free trial:** not available for this account (one trial per customer), so billing starts when you subscribe.");
   }
+  if (!hasAccess && typeof mcp.resume_trial_url === "string") {
+    return "**Trial invitation waiting.** Finish activation on Glitch before using the game tools. " + mcp.resume_trial_url;
+  }
+  const rewards = asRecord(trial.rewards);
+  if (isTrialing && rewards) {
+    lines.push("**Trial rewards** · " + (rewards.paused ? "earning paused" : "week " + rewards.week) +
+      " · " + rewards.runs_left + " bonus runs left · $" + (Number(rewards.cents_left) / 100).toFixed(2) + " credit left.");
+    lines.push("Latest possible end " + utcDate(rewards.maximum_end) + ". Only confirmed rewards change your billing date.");
+    for (const value of Object.values(asRecord(rewards.rules) || {})) {
+      const rule = asRecord(value);
+      if (rule) lines.push("- " + rule.label + " · " + rule.count + "/" + rule.required + " · " + rule.state +
+        (rule.state === "available" && !rewards.paused ? " · up to " + rule.days + " days, " + rule.runs + " runs, " + rule.cents + "¢" : ""));
+    }
+  }
   if (hasAccess && str(mcp.active_plan_name)) {
     lines.push(mcp.access_source === "distribution_fee"
       ? "**Plan:** included with this game's $10 distribution fee"

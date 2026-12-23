@@ -1469,10 +1469,23 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
     }
   ),
 
-  defineTool("glitch_get_billing_status", "Get Billing Status", "Check whether this game has Glitch MCP access. Glitch MCP is $10/month per game; there is no free trial. Every paid Glitch plan includes it. Returns the active plan, the status of a free trial that started earlier (trial end date, first charge date, whether it is canceled), monthly Glitch Agent runs left, and the subscribe link.", billingInput, true, async (client, input) => {
+  defineTool("glitch_get_trial_progress", "Get Trial Progress", "Show this game's trial activities, weekly progress, reward history, remaining bonus usage and confirmed end. Includes pending invitation recovery.", billingInput, true, async (client, input) => {
+    const data = await client.billingStatus(client.resolveTitleId(input.title_id));
+    return toolSuccess({ title: "Glitch trial progress", summary: "Current account status", data, bodyMarkdown: presentBilling(data) });
+  }),
+  defineTool("glitch_verify_trial_activity", "Verify Trial Activity", "Recheck completed server-side activities and apply eligible rewards. No self-reported completions.", billingInput, false, async (client, input) => {
+    const data = await client.verifyTrialActivity(client.resolveTitleId(input.title_id));
+    const retrying = (data.verification as JsonObject | undefined)?.message;
+    return toolSuccess({ title: "Glitch trial verification", summary: typeof retrying === "string" ? retrying : "Activity checked", data, bodyMarkdown: presentBilling(data) });
+  }),
+  defineTool("glitch_get_billing_status", "Get Billing Status", "Check whether this game has Glitch MCP access. Glitch MCP is $10/month per game. Only invited developers can activate a promo trial. Return the activation link for a pending invitation. Every paid Glitch plan includes it. Returns the active plan, the status of a free trial that started earlier (trial end date, first charge date, whether it is canceled), monthly Glitch Agent runs left, and the subscribe link.", billingInput, true, async (client, input) => {
     const titleId = client.resolveTitleId(input.title_id);
     const data = await client.billingStatus(titleId);
     const trial = mcpTrialFrom(data);
+    const resume = (data.mcp_subscription as JsonObject | undefined)?.resume_trial_url;
+    if (!data.has_access && typeof resume === "string") {
+      return toolSuccess({ title: "Glitch MCP invitation", summary: "Finish activating your trial.", data, bodyMarkdown: presentBilling(data), links: [{name: "Continue activation",url:resume}] });
+    }
     return toolSuccess({
       title: "Glitch MCP plan",
       summary: data.has_access === true

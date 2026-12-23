@@ -52,6 +52,8 @@ describe("Glitch MCP tools", () => {
       "glitch_set_game_gallery",
       "glitch_set_game_images",
       "glitch_upload_game_media",
+      "glitch_get_trial_progress",
+      "glitch_verify_trial_activity",
       "glitch_get_billing_status",
       "glitch_cancel_mcp_subscription",
       "glitch_redeem_trial_code",
@@ -424,6 +426,21 @@ describe("Glitch MCP tools", () => {
     expect(text).not.toMatch(/\$0\.\d/);
   });
 
+  it("shows verified progress and recovers a pending invitation", async () => {
+    const mock = createFetchMock(() => jsonResponse({data:{has_access:true,mcp_subscription:{trial:{is_trialing:true,rewards:{week:1,runs_left:2,cents_left:150,rules:{analytics:{label:"Review analytics",count:1,required:2,state:"available",days:2,runs:1,cents:0}}}}}}}));
+    const client = new GlitchClient(config, mock.fetch);
+    await callTool("glitch_get_trial_progress",client,{});
+    const verified = await callTool("glitch_verify_trial_activity",client,{});
+    expect(mock.requests[1]?.url).toContain("/billing/verify-activity");
+    expect(JSON.stringify(verified.content)).toContain("Review analytics · 1/2");
+    const waiting = createFetchMock(() => jsonResponse({data:{has_access:true,mcp_subscription:{},verification:{status:"retrying",message:"Your activity is saved; Glitch keeps retrying."}}}));
+    const retrying = await callTool("glitch_verify_trial_activity",new GlitchClient(config,waiting.fetch),{});
+    expect(JSON.stringify(retrying.content)).toContain("Glitch keeps retrying");
+    const pending = createFetchMock(() => jsonResponse({data:{has_access:false,mcp_subscription:{resume_trial_url:"https://www.glitch.fun/mcp-trial?resume=1"}}}));
+    const result = await callTool("glitch_get_billing_status",new GlitchClient(config,pending.fetch),{});
+    expect(JSON.stringify(result.content)).toContain("Continue activation");
+  });
+
   it("shows the trial end and first charge dates in UTC while the game is on a free trial", async () => {
     const mock = createFetchMock(() => jsonResponse({ data: {
       title_id: "title_default",
@@ -508,6 +525,22 @@ describe("Glitch MCP tools", () => {
     expect(JSON.parse(String(mock.requests[0]?.init?.body))).toEqual({ code: "SUBSTACK25" });
     expect(text).toContain("30-day trial");
     expect(text).toContain("https://app.example.test/mcp-trial/r/substack25");
+  });
+
+  it("resumes an invitation after a 402 without suggesting paid checkout", async () => {
+    const url = "https://www.glitch.fun/mcp-trial?resume=1";
+    const mock = createFetchMock(() => jsonResponse({
+      code: "mcp_subscription_required",
+      message: "Finish activating your trial.",
+      resume_trial_url: url,
+      billing_url: "https://www.glitch.fun/mcp/titles/title_default"
+    }, 402));
+    const client = new GlitchClient(config, mock.fetch);
+    const result = await safeTool(() => callTool("glitch_start_agent_run", client, { prompt: "Check my game" }));
+    expect(result.content).toContainEqual(expect.objectContaining({
+      type: "resource_link", uri: url, name: "Resume trial activation"
+    }));
+    expect(result.content[0]?.text).not.toContain("Subscribe");
   });
 
   it("returns the $10/month Glitch MCP subscribe link when a tool is payment blocked", async () => {

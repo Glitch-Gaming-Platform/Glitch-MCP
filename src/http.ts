@@ -359,7 +359,7 @@ function errorForResponse(response: Response, payload: unknown): GlitchMcpError 
     status: response.status,
     ...(typeof objectPayload.code === "string" && /^[a-zA-Z0-9_.:-]{1,120}$/.test(objectPayload.code) ? { upstreamCode: objectPayload.code } : {}),
     ...(retryAfter ? { retryAfterSeconds: Number.parseInt(retryAfter, 10) } : {}),
-    ...(typeof objectPayload.billing_url === "string" ? { billingUrl: objectPayload.billing_url } : {}),
+    ...(typeof objectPayload.resume_trial_url === "string" ? { resumeTrialUrl: objectPayload.resume_trial_url } : typeof objectPayload.billing_url === "string" ? { billingUrl: objectPayload.billing_url } : {}),
     ...(typeof objectPayload.dashboard_url === "string" ? { dashboardUrl: objectPayload.dashboard_url } : {}),
     ...(typeof objectPayload.errors === "object" && objectPayload.errors !== null ? { fieldErrors: objectPayload.errors as Record<string, unknown> } : {}),
     ...(typeof objectPayload.retryable === "boolean" ? { retryable: objectPayload.retryable } : {}),

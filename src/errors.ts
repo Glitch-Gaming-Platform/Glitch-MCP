@@ -24,6 +24,7 @@ export interface GlitchErrorDetails {
   readonly status?: number;
   readonly retryAfterSeconds?: number;
   readonly billingUrl?: string;
+  readonly resumeTrialUrl?: string;
   readonly dashboardUrl?: string;
   readonly fieldErrors?: Record<string, unknown>;
   readonly buildId?: string;

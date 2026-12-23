@@ -65,7 +65,9 @@ export function toolSuccess(options: ToolSuccessOptions): CallToolResult {
 export function toolError(error: unknown): CallToolResult {
   const normalized = normalizeError(error);
   const links: ToolLink[] = [
-    ...(normalized.details.billingUrl
+    ...(normalized.details.resumeTrialUrl
+      ? [{ name: "Resume trial activation", url: normalized.details.resumeTrialUrl }]
+      : normalized.details.billingUrl
       ? [{ name: "Subscribe to Glitch MCP ($10/month)", url: normalized.details.billingUrl }]
       : []),
     ...(normalized.details.dashboardUrl

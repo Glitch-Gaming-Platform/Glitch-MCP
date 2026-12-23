@@ -348,6 +348,10 @@ export class GlitchClient {
     return this.http.put<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/page/images`, body);
   }
 
+  async verifyTrialActivity(titleId: string): Promise<JsonObject> {
+    return this.http.post<JsonObject>('/mcp/v1/titles/' + segment(titleId) + '/billing/verify-activity', {});
+  }
+
   async billingStatus(titleId: string): Promise<JsonObject> {
     return this.http.get<JsonObject>(`/mcp/v1/titles/${segment(titleId)}/billing`);
   }
