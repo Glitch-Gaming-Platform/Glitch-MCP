@@ -492,7 +492,7 @@ const stopSocialAssetWatchInput = z.object({
   project_root: localProjectRootSchema
 });
 
-const socialPlatformSchema = z.enum(["reddit", "tiktok", "instagram", "facebook", "bluesky", "discord", "youtube", "twitter", "telegram"]);
+const socialPlatformSchema = z.enum(["tiktok", "instagram", "facebook", "threads", "bluesky", "discord", "youtube", "twitter", "telegram"]);
 
 const uploadSocialAssetCandidatesInput = z.object({
   ...optionalTitleShape,
@@ -1653,7 +1653,7 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
             : "Glitch completed social operation " + input.operation + ".",
         ...(createdSchedulerId ? { bodyMarkdown: [
           "### Next: connect social accounts",
-          "The scheduler cannot post until accounts are connected. For each platform the developer wants (for example twitter, bluesky, tiktok, reddit, discord, youtube), call `glitch_social_operation` with `operation=oauth.connect.start`, `arguments={ scheduler_id: \"" + createdSchedulerId + "\", platform }` and `confirm=true`, give the developer the returned consent link, then check `oauth.connect.status`.",
+          "The scheduler cannot post until accounts are connected. For each platform the developer wants (for example twitter, bluesky, tiktok, instagram, discord, youtube), call `glitch_social_operation` with `operation=oauth.connect.start`, `arguments={ scheduler_id: \"" + createdSchedulerId + "\", platform }` and `confirm=true`, give the developer the returned consent link, then check `oauth.connect.status`.",
           "Use `schedulers.update` to change posting frequency or settings, and `schedulers.generate_content` or `posts.create` to start the content library."
         ].join("\n") } : {}),
         data,

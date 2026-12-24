@@ -1207,7 +1207,7 @@ Input:
   "project_root": "/Users/you/game",
   "candidate_ids": ["abc123def456"],
   "title_promotion_schedule_id": "schedule_123",
-  "platforms": ["twitter", "reddit", "discord"],
+  "platforms": ["twitter", "bluesky", "discord"],
   "confirm": true
 }
 ```
@@ -1288,7 +1288,7 @@ action
 billing
 ```
 
-### Reddit Ads conversion discovery
+### Reddit Ads conversion discovery (ads management only)
 
 Use glitch_marketing_operation with the read-only conversions.sources (or conversions.actions) operation
 and a title-owned scheduler_id to inspect Reddit pixel data sources and
@@ -1384,8 +1384,11 @@ awaiting_provider, connected, failed or expired. Results are scoped to
 the same title and user. Connected confirms credentials were saved, not
 that posting was verified with a real provider request.
 
-Supported: X/Twitter, Reddit, Reddit Ads, Facebook, Instagram, TikTok,
-TikTok Ads, TikTok Business, YouTube, Google Ads, Discord, Bluesky and Twitch. Telegram's
+Supported: X/Twitter, Facebook, Instagram, Threads, TikTok, TikTok Ads,
+TikTok Business, YouTube, Google Ads, Discord, Bluesky, Twitch and Reddit Ads.
+Reddit Ads is for ads management only: campaigns, conversion tracking and ad
+reports. Reddit disabled OAuth for posting accounts, so MCP cannot post, comment
+or research communities on Reddit. Telegram's
 bot-token setup and any other non-OAuth integrations are separate. Provider
 consent cannot be bypassed.
 

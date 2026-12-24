@@ -302,7 +302,7 @@ describe("local social asset tools", () => {
       project_root: projectRoot,
       candidate_ids: [candidateId],
       title_promotion_schedule_id: "schedule_1",
-      platforms: ["twitter", "reddit"],
+      platforms: ["twitter", "bluesky"],
       confirm: true
     });
 
@@ -317,7 +317,7 @@ describe("local social asset tools", () => {
     expect((file as Blob).type).toBe("image/png");
     expect(form.get("create_title_update")).toBe("1");
     expect(form.get("title_promotion_schedule_id")).toBe("schedule_1");
-    expect(JSON.parse(String(form.get("platforms")))).toEqual(["twitter", "reddit"]);
+    expect(JSON.parse(String(form.get("platforms")))).toEqual(["twitter", "bluesky"]);
 
     const sourceMetadata = JSON.parse(String(form.get("source_metadata"))) as { candidate_id: string; source: string; sha256: string };
     expect(sourceMetadata).toMatchObject({

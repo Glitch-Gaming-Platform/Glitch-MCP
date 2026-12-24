@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- Reddit is ads-only. Reddit disabled OAuth for posting accounts, so the Reddit posting,
+  destination and community operations (`reddit.*`, `destinations.reddit_*`) and
+  `oauth.connect.start platform=reddit` are gone. Calling one returns `reddit_ads_only`.
+  `platform=reddit_ads`, Reddit ad campaigns, conversion tracking and ad reports still work.
+- Threads can be connected and posted to.
+- Cross-promotion controls in `glitch_social_operation`: `cross_promotion.settings`,
+  `cross_promotion.update_settings`, `cross_promotion.actions`, and
+  `cross_promotion.update_action`, `approve_action`, `skip_action`, `undo_action` and
+  `live_action`.
+
 ## 0.16.0 — December 18, 2026
 
 - Glitch Credits (a cross-game player wallet run by Glitch). New commerce tools:

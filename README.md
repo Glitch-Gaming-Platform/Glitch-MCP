@@ -152,7 +152,7 @@ Use these examples as starting prompts inside your MCP client. Glitch returns st
 - Creator discovery, outreach drafts, campaign tracking, review-key workflows, and follow-ups.
 - PR strategy, press-kit review, announcement planning, pitch writing, and outlet targeting.
 - Discord community onboarding, announcements, playtest coordination, moderation planning, and engagement prompts.
-- Social content calendars, TikTok/Reddit/X/Bluesky post drafts, community updates, and campaign variants.
+- Social content calendars, TikTok/X/Bluesky/Instagram post drafts, community updates, and campaign variants.
 - Paid marketing review, ad creative feedback, targeting notes, landing-page checks, and campaign QA.
 - Player research, feedback synthesis, survey summaries, sentiment themes, and next-step recommendations.
 - File-assisted review of screenshots, images, videos, trailers, pitch decks, press kits, CSVs, and documents.

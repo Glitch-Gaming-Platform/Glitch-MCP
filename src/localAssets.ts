@@ -668,12 +668,12 @@ function suggestedPlatforms(mediaKind: "image" | "video", lowerName: string): st
     if (/vertical|short|reel|tiktok|portrait/.test(lowerName)) {
       return ["tiktok", "instagram", "youtube", "twitter", "discord"];
     }
-    return ["youtube", "twitter", "reddit", "discord", "tiktok", "instagram"];
+    return ["youtube", "twitter", "discord", "tiktok", "instagram"];
   }
 
   if (/capsule|key.?art|poster|hero/.test(lowerName)) {
-    return ["twitter", "bluesky", "reddit", "discord", "instagram"];
+    return ["twitter", "bluesky", "discord", "instagram"];
   }
 
-  return ["twitter", "reddit", "discord", "instagram", "bluesky"];
+  return ["twitter", "discord", "instagram", "bluesky"];
 }
