@@ -1447,6 +1447,45 @@ Optional arguments: `keyword` (single term), `window_days` (1-90, default 30), `
 
 Counts are observed usage, not search volume: YouTube does not expose hashtag search volume. Each term is cached for 24 hours, `refresh: true` refetches only terms cached over an hour ago, and each scheduler gets 15 new term lookups a day, so reuse keywords. Errors carry a `code`: `youtube_connection_required` / `youtube_reconnect_required` (connect or reconnect YouTube), `youtube_hashtag_daily_limit` or `youtube_quota_exceeded` (HTTP 429, retry later), `youtube_provider_error` (HTTP 502). The hosted connector exposes the same research as the `research_youtube_hashtags` tool.
 
+## YouTube playlists via MCP
+
+Posts to YouTube can go straight into playlists of the channel connected to the scheduler. `glitch_social_operation` has these operations:
+
+| Operation | Arguments | Notes |
+| --- | --- | --- |
+| `youtube.playlists.list` | `scheduler_id`; optional `q`, `limit`, `refresh` | Read-only. Returns `id`, `title`, `privacy_status`, `video_count`, `url`. Cached for 10 minutes; `refresh: true` reads YouTube again. |
+| `youtube.playlists.create` | `scheduler_id`, `title`; optional `description`, `privacy_status` | `confirm: true`. If the channel already has a playlist with this title, it is returned with `created: false`. |
+| `youtube.playlists.add_video` | `scheduler_id`, `post_id` or `video_id`; `playlist_ids` | `confirm: true`. For videos already on YouTube. With `post_id` and no `playlist_ids` it retries the playlists that failed at publish time. |
+| `youtube.playlists.feature` | `scheduler_id`, `playlist_id`; optional `position` | `confirm: true`. Shows a public playlist as a section on the channel's homepage. Needed once: later videos appear in it by themselves. |
+
+Publish an episode into a playlist:
+
+```json
+{
+  "title_id": "<your-title-id>",
+  "operation": "posts.create",
+  "arguments": {
+    "scheduler_id": "<owned-scheduler-id>",
+    "social_platform": "youtube",
+    "title": "Episode 1",
+    "content": "The invasion begins.",
+    "media_id": "<video-media-id>",
+    "youtube_playlist_ids": ["<playlist-id>"],
+    "youtube_privacy_status": "public",
+    "status": "scheduled",
+    "scheduled_at": "2027-01-15T17:00:00Z"
+  },
+  "confirm": true
+}
+```
+
+- `youtube_playlist_ids` also works on `posts.update` (an empty list clears it) and `title_updates.create`/`update`. Up to 10 playlists; ids or playlist links are accepted, but not playlists YouTube fills itself (uploads, likes, watch later).
+- A YouTube post needs exactly one video. `youtube_privacy_status` is `public` (default), `unlisted` or `private`.
+- After publishing, the post's `youtube_playlist_results` lists each playlist as `added`, `already_in_playlist` or `failed` with the reason. A playlist or thumbnail problem never fails the post: the video is already live, so the post stays `posted` and `failure_reason_message` says what was left out. Do not repost it; use `youtube.playlists.add_video`.
+- Errors carry a `code`: `youtube_connection_required` / `youtube_reconnect_required` (connect or reconnect YouTube), `youtube_channel_required`, `youtube_playlist_not_found`, `youtube_playlist_full`, `youtube_playlist_not_public`, `youtube_sections_full`, `youtube_quota_exceeded` (HTTP 429, resets at midnight Pacific Time), `youtube_provider_error` (HTTP 502, try again).
+
+The hosted connector has the same features as `list_youtube_playlists`, `create_youtube_playlist`, `add_video_to_youtube_playlists` and `feature_youtube_playlist`, and `youtube_playlist_ids` in `create_social_post` and `update_social_post`.
+
 ## Guided game setup
 
 `glitch_start_game_setup` reads what Glitch already knows about the game (connected social and ad accounts, store links, campaigns, hosting, tracking) and returns the interview questions: id, question, why it matters, options, which goals it applies to (`ask_when`) and a suggested answer. The AI asks them, using the client's question tool when there is one, then calls `glitch_get_game_setup_plan` with `answers` keyed by question id.

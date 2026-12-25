@@ -1,7 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.17.0 — December 25, 2026
 
+- YouTube playlists in `glitch_social_operation`: `posts.create`, `posts.update` and
+  `title_updates.create`/`update` accept `youtube_playlist_ids` (the video is added to them
+  when it publishes) and `youtube_privacy_status` (public, unlisted or private).
+  `youtube.playlists.list`, `youtube.playlists.create`, `youtube.playlists.add_video` and
+  `youtube.playlists.feature` find, create, fill and feature playlists of the connected channel.
+- `posts.create` accepts `media_id`, so a YouTube post can be created with its video in one
+  call, and creates a draft when no `status` is given.
+- More reliable YouTube publishing: interrupted uploads resume instead of starting over, and a
+  playlist or thumbnail problem no longer turns a published video into a failed post.
 - Reddit is ads-only. Reddit disabled OAuth for posting accounts, so the Reddit posting,
   destination and community operations (`reddit.*`, `destinations.reddit_*`) and
   `oauth.connect.start platform=reddit` are gone. Calling one returns `reddit_ads_only`.

@@ -44,4 +44,9 @@ describe("Glitch MCP server instructions", () => {
     expect(GLITCH_SERVER_INSTRUCTIONS).toContain("weekly wishlist report");
     expect(GLITCH_SERVER_INSTRUCTIONS).toContain("two follow-ups");
   });
+
+  it("sends failed playlists to add_video instead of a repost", () => {
+    expect(GLITCH_SERVER_INSTRUCTIONS).toContain("youtube_playlist_ids");
+    expect(GLITCH_SERVER_INSTRUCTIONS).toContain("youtube.playlists.add_video instead of reposting");
+  });
 });
