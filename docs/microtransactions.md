@@ -154,6 +154,7 @@ human-readable results. Empty/malformed success envelopes are errors, not succes
 | glitch_create_microtransaction_product | products.create | commerce:write | Create |
 | glitch_update_microtransaction_product | products.update | commerce:write | Update/publish future catalog |
 | glitch_archive_microtransaction_product | products.archive | commerce:write | Archive, not delete history |
+| glitch_get_microtransaction_chance_report | products.chance_report.get | commerce:read | Real results of a random item next to its published odds |
 | glitch_list_microtransaction_providers | providers.list | commerce:read | Read provider facts |
 | glitch_update_microtransaction_provider | providers.update | commerce:finance | Configure title route |
 | glitch_refresh_microtransaction_provider | providers.refresh | commerce:read | POST, refresh cached facts |
@@ -289,6 +290,40 @@ Media IDs to products/branding. Generic, title-gallery and social-library media
 must be uploaded separately through commerce; do not relink them. Read existing
 products before retrying an uncertain create;
 name-only updates must not reset omitted status/media/prices/defaults.
+
+## Random items (summons, chests, dice rolls)
+
+A product with `type: "chance"` gives random rewards from a published pool. Glitch rolls every
+draw on the server, so the game never decides a result.
+
+1. The developer turns it on once: `chance_items_enabled: true` with `accept_chance_policy: true`
+   in settings. Rewards must stay in the game: no cash value, no trading, no cash-out, no
+   real-world prizes. The developer stays responsible for the age rating and for local law.
+2. The product carries `chance`: `draws` per unit (10 for a 10x summon), 2–100 `rewards` with a
+   `weight`, an optional `guarantee` (pity: one of `reward_ids` within every `after` draws,
+   carried over between purchases) and an optional in-game currency `cost`. A permanent reward
+   needs `duplicate_grants`, given when the player already owns it. `grants` are optional
+   consumables that every purchase includes. `prices` can be empty when `cost` is set.
+3. The catalog returns the pool with `odds_percent` per reward plus `odds_version`,
+   `minimum_age` and `blocked_countries`. Show every reward and its odds before any purchase.
+
+**Paid with money or Glitch Credits:** open the normal Glitch checkout. It shows the odds and
+asks the player to confirm their age. After the verified handoff read the order:
+`chance.results` lists each reward in the order it was drawn. Animate those results.
+
+**Paid with in-game currency the player holds:** send `POST /titles/{title_id}/microtransactions/chance-draws`
+with the scoped player token and
+`{product_id, quantity, action_id, environment, country, confirm_age: true, confirm_odds: product.chance.odds_version}`.
+Glitch spends the currency and credits the rewards together. Create one `action_id` per tap
+(16–128 characters) and reuse it for every retry: the same results come back with
+`replayed: true`. Replace local inventory with the returned `entitlements`.
+
+Handle these codes: `chance_odds_changed` (reload the catalog, show the new odds, ask again),
+`chance_country_blocked`, `chance_age_restricted`, `chance_age_confirmation_required`,
+`chance_items_disabled`, `chance_payment_required` and `insufficient_balance`. Random items are
+not sold in `blocked_countries` (Belgium and Brazil today); the rest of the shop keeps selling
+there. `GET .../me/chance-draws` returns the player's own draws and guarantee progress, and
+`glitch_get_microtransaction_chance_report` compares real results with the published odds.
 
 ## Glitch Credits
 

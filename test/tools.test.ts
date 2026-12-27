@@ -69,6 +69,7 @@ describe("Glitch MCP tools", () => {
       "glitch_create_microtransaction_product",
       "glitch_update_microtransaction_product",
       "glitch_archive_microtransaction_product",
+      "glitch_get_microtransaction_chance_report",
       "glitch_list_microtransaction_providers",
       "glitch_update_microtransaction_provider",
       "glitch_refresh_microtransaction_provider",

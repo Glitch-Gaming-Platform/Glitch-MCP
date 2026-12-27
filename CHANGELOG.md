@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.18.0 — December 26, 2026
+
+- Random items (summons, chests, dice rolls): products accept `type: "chance"` with a `chance`
+  reward pool: weights, 10x draws, a pity guarantee, duplicate conversion and an in-game
+  currency cost. Glitch rolls on the server and publishes the odds before payment.
+- Random items are off until the developer accepts the policy: `chance_items_enabled` with
+  `accept_chance_policy` in `glitch_update_microtransaction_settings`.
+- New `glitch_get_microtransaction_chance_report` compares real results with the published odds.
+- The microtransaction setup guide covers both ways to pay and every error code.
+- Fixed: `countries` in commerce settings and provider tools accepts `["*"]` (worldwide) and up to
+  250 countries, as the API does.
+
 ## 0.17.0 — December 25, 2026
 
 - YouTube playlists in `glitch_social_operation`: `posts.create`, `posts.update` and

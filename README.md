@@ -683,6 +683,15 @@ The `integration_verified` flag remains truthful evidence, and opt-in verificati
 still checks real payment, fulfillment and handoff facts. Actual provider/account,
 market and revenue rules remain enforced.
 
+### Random items
+
+Summons, chests and dice rolls are products with `type: "chance"` and a published
+reward pool. Glitch rolls on the server, shows the odds before payment and asks the
+player's age. They are off until the developer accepts the policy
+(`chance_items_enabled` with `accept_chance_policy`), and are not sold in countries
+that ban them. `glitch_get_microtransaction_chance_report` compares real results with
+the published odds.
+
 ### Glitch Credits
 
 Glitch Credits is a cross-game player wallet run by Glitch. Games need no

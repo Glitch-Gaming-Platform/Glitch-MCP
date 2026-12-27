@@ -235,6 +235,35 @@ describe("direct commerce management contracts", () => {
     expect(mock.requests.at(-1)?.body).toEqual({ arguments: { accept_glitch_credits: true } });
   });
 
+  it("creates random items, needs the policy fields to pass through, and reads the odds report", async () => {
+    const mock = createFetchMock(request => jsonResponse({ data: { operation: request.url.split("/").at(-1), result: { id: orderId } } }));
+    const client = new GlitchClient(config, mock.fetch);
+    const chance = {
+      draws: 10,
+      rewards: [
+        { id: "hero", name: "Hero Sam", weight: 1, grants: [{ key: "hero.sam", quantity: 1, kind: "durable" }], duplicate_grants: [{ key: "shards", quantity: 50, kind: "consumable" }] },
+        { id: "shards", name: "Shards", weight: 99, grants: [{ key: "shards", quantity: 5, kind: "consumable" }] }
+      ],
+      guarantee: { after: 50, reward_ids: ["hero"] },
+      cost: { key: "gems", quantity: 300 }
+    };
+    const product = { sku: "summon", name: "Summon", type: "chance", prices: [], grants: [], chance };
+    expect((await invoke("glitch_create_microtransaction_product", client, product)).isError).toBeUndefined();
+    expect((mock.requests.at(-1)?.body as any).arguments).toMatchObject(product);
+    const before = mock.requests.length;
+    for (const bad of [{ ...chance, rewards: [chance.rewards[0]] }, { ...chance, draws: 101 }, { ...chance, guarantee: { after: 1, reward_ids: ["hero"] } }, { ...chance, payout: "cash" }]) {
+      expect((await invoke("glitch_create_microtransaction_product", client, { ...product, chance: bad })).isError).toBe(true);
+    }
+    expect(mock.requests).toHaveLength(before);
+    await invoke("glitch_update_microtransaction_settings", client, { chance_items_enabled: true, accept_chance_policy: true });
+    expect(mock.requests.at(-1)?.body).toEqual({ arguments: { chance_items_enabled: true, accept_chance_policy: true } });
+    expect((await invoke("glitch_update_microtransaction_settings", client, { countries: ["*"] })).isError).toBeUndefined();
+    await invoke("glitch_get_microtransaction_chance_report", client, { product_id: orderId });
+    expect(mock.requests.at(-1)?.url).toContain("/operations/products.chance_report.get");
+    expect(mock.requests.at(-1)?.body).toEqual({ arguments: { product_id: orderId, environment: "sandbox" } });
+    expect(definition("glitch_get_microtransaction_chance_report").readOnlyHint).toBe(true);
+  });
+
   it("accepts an optional credit_price on product create and update", async () => {
     const mock = createFetchMock(request => jsonResponse({ data: { operation: request.url.split("/").at(-1), result: { id: orderId, credit_price: 500, credit_price_override: 500, accepts_credits: true } } }));
     const client = new GlitchClient(config, mock.fetch);
