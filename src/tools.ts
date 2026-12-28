@@ -1623,7 +1623,7 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
   defineTool(
     "glitch_social_operation",
     "Run Social Operation",
-    "Run a deterministic title-scoped Glitch social operation. Call glitch_get_social_capabilities first to discover operation names, permissions, confirmation requirements, platform support, and required arguments. Create a social media scheduler with operation=schedulers.create, arguments { name, optional posts_per_week (default 1) and other scheduler settings } and confirm=true; it is always created for the selected title. Then connect accounts with oauth.connect.start. OAuth credentials are never accepted or returned.",
+    "Run a deterministic title-scoped Glitch social operation. Call glitch_get_social_capabilities first to discover operation names, permissions, confirmation requirements, platform support, and required arguments. Create a social media scheduler with operation=schedulers.create, arguments { name, optional posts_per_week (default 1) and other scheduler settings } and confirm=true; it is always created for the selected title. Then connect accounts with oauth.connect.start. Reddit community research (reddit.find_communities, reddit.search_communities, reddit.community) needs no scheduler or connected account. OAuth credentials are never accepted or returned.",
     socialOperationInput,
     false,
     async (client, input) => {

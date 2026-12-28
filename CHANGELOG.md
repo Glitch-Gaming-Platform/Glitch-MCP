@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Reddit community research is back and needs no Reddit account or OAuth:
+  `glitch_social_operation` has `reddit.find_communities`, `reddit.search_communities` and
+  `reddit.community`. Pass `themes` for communities beyond gaming. Reddit posting stays
+  unavailable.
+
 ## 0.19.0 — December 28, 2026
 
 - Creators can earn a percentage of microtransactions: `glitch_influencer_campaign_operation`

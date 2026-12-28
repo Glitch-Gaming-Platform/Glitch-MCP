@@ -1411,10 +1411,40 @@ that posting was verified with a real provider request.
 Supported: X/Twitter, Facebook, Instagram, Threads, TikTok, TikTok Ads,
 TikTok Business, YouTube, Google Ads, Discord, Bluesky, Twitch and Reddit Ads.
 Reddit Ads is for ads management only: campaigns, conversion tracking and ad
-reports. Reddit disabled OAuth for posting accounts, so MCP cannot post, comment
-or research communities on Reddit. Telegram's
+reports. Reddit disabled OAuth for posting accounts, so MCP cannot post or comment
+there. Community research still works; see below. Telegram's
 bot-token setup and any other non-OAuth integrations are separate. Provider
 consent cannot be bypassed.
+
+## Reddit community research (no Reddit account needed)
+
+`glitch_social_operation` searches the subreddit index Glitch collects itself. It
+needs only the game: no scheduler, Reddit account or OAuth, and no confirmation.
+
+| Operation | Use it to |
+| --- | --- |
+| `reddit.find_communities` | Get subreddits that fit the game, best first, including ones about its setting |
+| `reddit.search_communities` | Search every indexed subreddit by topic or name |
+| `reddit.community` | Read one subreddit in full: all rules, promotion and AI-content policy, flair, media limits |
+
+```json
+{
+  "operation": "reddit.find_communities",
+  "arguments": { "themes": ["greek mythology", "ancient rome"], "limit": 25 }
+}
+```
+
+- `themes` reaches beyond gaming: the setting, mythology, era, hobby or similar games.
+  Glitch adds some from the game's name and description (`themes_searched`).
+- `reddit.search_communities` takes `q`, `genre`, `audience`, `theme`,
+  `promotion_allowed`, `risk_level`, `min_subscribers`, `sort`, `page` and `per_page`
+  (up to 50). Words match whole words and results are ordered by relevance; use
+  `sort=-subscribers` for size.
+- NSFW communities appear only with `include_over18=true`.
+- Lists give a summary and rule titles per community. Read the full rules with
+  `reddit.community`. `last_checked_at` says how old they are; `refresh=true` queues a
+  new read, and `live_refresh.status` reports it (queued, in_progress, refreshed, failed).
+- Glitch cannot post to Reddit. The developer posts there.
 
 ## TikTok hashtag discovery via MCP
 

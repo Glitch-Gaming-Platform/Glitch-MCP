@@ -35,6 +35,13 @@ describe("Glitch MCP server instructions", () => {
     expect(GLITCH_SERVER_INSTRUCTIONS).toContain("custom Pixel Streaming frontends");
   });
 
+  it("offers Reddit community research without a Reddit account but never posting", () => {
+    expect(GLITCH_SERVER_INSTRUCTIONS).toContain("reddit.find_communities");
+    expect(GLITCH_SERVER_INSTRUCTIONS).toContain("need no scheduler, Reddit account or OAuth");
+    expect(GLITCH_SERVER_INSTRUCTIONS).toContain("Think beyond gaming");
+    expect(GLITCH_SERVER_INSTRUCTIONS).toContain("Glitch cannot post or comment on Reddit");
+  });
+
   it("asks for a weekly creator sourcing loop and optional daily reports", () => {
     expect(GLITCH_SERVER_INSTRUCTIONS).toContain("weekly Twitch creator sourcing refresh");
     expect(GLITCH_SERVER_INSTRUCTIONS).toContain("at least a week");
