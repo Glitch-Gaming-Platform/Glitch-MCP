@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Creators can earn a percentage of microtransactions: `glitch_influencer_campaign_operation`
+  `create` and `update` accept `share_microtransaction_revenue` and
+  `influencer_microtransaction_share_basis_points`, and the ad revenue share fields on `create`.
+- New operations: `influencers.results` (clicks, sign-ups, plays, purchases and earnings per
+  tracking link and social post), `proposals.list`, `proposals.accept`, `proposals.decline` and
+  `influencers.update_terms` for negotiating terms with creators.
+
 ## 0.18.0 — December 26, 2026
 
 - Random items (summons, chests, dice rolls): products accept `type: "chance"` with a `chance`

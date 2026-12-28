@@ -716,6 +716,14 @@ also require `template_id`. Mutations require `confirm=true`.
 The existing `social:read` and `social:write` MCP permissions authorize reads and mutations respectively; no campaign-specific token scopes are required.
 Campaign-specific templates do not change any other campaign. MCP can enable automatic invitations, daily outreach, and resume campaigns. Campaign activation uses the same backend checks as the existing dashboard.
 
+#### Pay creators a share of in-game purchases
+
+Set `share_microtransaction_revenue` and
+`influencer_microtransaction_share_basis_points` (1500 = 15%) with `create` or
+`update`. Review what creators propose with `proposals.list`, `proposals.accept`
+and `proposals.decline`, set one creator's terms with `influencers.update_terms`,
+and see sign-ups, plays and earnings with `influencers.results`.
+
 #### Send campaign email from your own provider or mailbox
 
 Each campaign can send creator email (invitations, follow-ups, replies,

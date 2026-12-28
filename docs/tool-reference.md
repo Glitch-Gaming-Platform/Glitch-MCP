@@ -1317,6 +1317,30 @@ outreach invitations. Manage them with `glitch_influencer_campaign_operation`:
 Status groups: `accepted` = approved; `pending` = unapproved, in review,
 pending, needs more information, probation; `rejected` = denied, banned.
 
+### Microtransaction share, creator results and negotiation
+
+- `create` and `update` accept `fields.share_microtransaction_revenue` and
+  `fields.influencer_microtransaction_share_basis_points` (1-10000; 1500 = 15%).
+  An approved creator earns that percentage of the developer's net revenue (price
+  before tax, less the Glitch commission and payment fee) on purchases by new
+  players who followed their tracking link in the 30 days before signing in or
+  playing. The rate is fixed when each purchase is paid. Refunds and disputes take
+  the share back. It works for free and paid games. Sending only the percentage
+  turns the share on; `payment_method=none` turns it off.
+- `influencers.results` with `campaign_id` and optional `user_id` returns clicks,
+  sign-ups, players, minutes played, purchases and share earnings (earned, held,
+  available, paid, in minor units) per creator, tracking link and social post.
+  Players are never identified. Read-only, `social:read`.
+- `proposals.list` with `campaign_id` and optional `status` (default `pending`)
+  lists the terms creators proposed next to the current values. Read-only.
+- `proposals.accept` and `proposals.decline` with `campaign_id`, `proposal_id`,
+  optional `note` and `confirm=true` (`social:write`). Nothing changes until a
+  proposal is accepted. Both email the creator.
+- `influencers.update_terms` with `campaign_id`, `fields` and `confirm=true`, plus
+  `user_id` (joined creator) or `invite_id` (open invite), sets that creator's own
+  terms, which win over the campaign's. It emails the creator and closes their open
+  proposal as countered.
+
 ### Create a social media scheduler
 
 `glitch_social_operation` with `operation=schedulers.create`,

@@ -52,3 +52,22 @@ describe("tracked influencer email reply MCP", () => {
         });
     });
 });
+
+describe("creator terms and results MCP", () => {
+    it("reads results and proposals with GET and passes answers through only when confirmed", async () => {
+        const mock = createFetchMock(() => jsonResponse({ data: { items: [] } }));
+        const client = new GlitchClient(config, mock.fetch);
+        await tool.handler(client, { operation: "influencers.results", campaign_id: campaignId });
+        await tool.handler(client, { operation: "proposals.list", campaign_id: campaignId, status: "countered" });
+        expect(mock.requests.map((request) => request.init?.method)).toEqual(["GET", "GET"]);
+        await expect(tool.handler(client, { operation: "proposals.accept", campaign_id: campaignId, proposal_id: replyId }))
+            .rejects.toThrow("confirm=true");
+        await tool.handler(client, { operation: "proposals.accept", campaign_id: campaignId, proposal_id: replyId, note: "Deal", confirm: true });
+        await tool.handler(client, {
+            operation: "influencers.update_terms", campaign_id: campaignId, invite_id: replyId, confirm: true,
+            fields: { influencer_microtransaction_share_basis_points: 2000 },
+        });
+        expect(mock.requests[2]?.body).toMatchObject({ proposal_id: replyId, note: "Deal", confirm: true });
+        expect(mock.requests[3]?.body).toMatchObject({ invite_id: replyId, fields: { influencer_microtransaction_share_basis_points: 2000 } });
+    });
+});
