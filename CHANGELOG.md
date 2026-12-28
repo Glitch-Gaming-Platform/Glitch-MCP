@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.19.0 — December 28, 2026
 
 - Creators can earn a percentage of microtransactions: `glitch_influencer_campaign_operation`
   `create` and `update` accept `share_microtransaction_revenue` and
