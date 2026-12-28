@@ -1671,6 +1671,12 @@ nothing is saved.
   sale price, and new rentals disabled. Subscription eligibility is optional and
   compatible with the lock, so do not disable the lock to enable Glitch Pass.
   Changed versions return 409 and must be re-read, not automatically overwritten.
+- To offer the Glitch subscription on a free-to-play game with ads, set
+  `is_subscription_eligible=true` and `subscription_removes_ads=true`. Everyone keeps
+  playing free with ads, subscribers play without ads, and their playtime earns the
+  subscription payout. It needs no premium or rental price; adding one later turns
+  `subscription_removes_ads` off. With it off, a game whose only option is the
+  subscription is locked to subscribers after the free trial.
 - When enabled, the full game has no free trial time. A production session for a
   player without a premium license (or, for subscription-eligible titles, an
   active Glitch Pass) returns `PREMIUM_PURCHASE_REQUIRED` (403) with

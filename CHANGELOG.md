@@ -1,11 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.20.0 — December 28, 2026
 
 - Reddit community research is back and needs no Reddit account or OAuth:
   `glitch_social_operation` has `reddit.find_communities`, `reddit.search_communities` and
   `reddit.community`. Pass `themes` for communities beyond gaming. Reddit posting stays
   unavailable.
+- `glitch_update_game_monetization` accepts `subscription_removes_ads`: a free-to-play game
+  can offer the Glitch subscription as an ad-free upgrade and stay free, with ads, for
+  everyone else. `glitch_get_game_monetization` returns it.
 
 ## 0.19.0 — December 28, 2026
 

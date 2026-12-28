@@ -92,6 +92,20 @@ describe("premium-only monetization through the actual MCP protocol", () => {
     expect(mock.requests[1]?.init?.method).toBe("PUT");
   });
 
+  it("offers the subscription as an ad-free upgrade on a free game", async () => {
+    const version = "e".repeat(64);
+    const mock = createFetchMock(() => jsonResponse({ data: { title_id: "title-1", version, subscription_removes_ads: true } }));
+    await connect(mock.fetch);
+    const update = await client.callTool({
+      name: "glitch_update_game_monetization",
+      arguments: { expected_version: version, confirm: true, is_subscription_eligible: true, subscription_removes_ads: true },
+    });
+    expect(update.isError).toBeUndefined();
+    expect(mock.requests[0]?.body).toEqual({
+      expected_version: version, confirm: true, is_subscription_eligible: true, subscription_removes_ads: true,
+    });
+  });
+
   it("lets the developer change the trial length or turn the trial off", async () => {
     const version = "d".repeat(64);
     const mock = createFetchMock(() => jsonResponse({ data: { title_id: "title-1", version, trial_enabled: false, trial_minutes: 30 } }));

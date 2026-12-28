@@ -13,7 +13,9 @@
             },
             "baseScopes": [
               "mcp:use"
-            ]
+            ],
+            "authorizationUrl": "https://api.glitch.fun/oauth/mcp/authorize",
+            "tokenUrl": "https://api.glitch.fun/oauth/mcp/token"
           }
         }
       }

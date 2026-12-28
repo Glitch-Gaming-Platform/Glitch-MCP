@@ -1245,7 +1245,7 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
   defineTool(
     "glitch_get_game_monetization",
     "Get Game Monetization Settings",
-    "Read title-scoped premium, rental and subscription prices, the free trial settings (trial_enabled, trial_minutes), the optional premium-purchase-required policy, and the running sale (discount; manage it with the game discount tools). Returns a version token for safe concurrent updates.",
+    "Read title-scoped premium, rental and subscription prices, whether the subscription only removes ads from a free game (subscription_removes_ads), the free trial settings (trial_enabled, trial_minutes), the optional premium-purchase-required policy, and the running sale (discount; manage it with the game discount tools). Returns a version token for safe concurrent updates.",
     z.object({ ...optionalTitleShape }),
     true,
     async (client, input) => {
@@ -1258,7 +1258,7 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
   defineTool(
     "glitch_update_game_monetization",
     "Update Game Monetization Settings",
-    "Change title-owned premium/rental/subscription options or enable the purchase-required production lock (premium_purchase_required_for_full_game). Requires a developer-authorized commerce:write credential, confirm=true, and the current expected_version from glitch_get_game_monetization. The lock requires premium enabled with a valid premium price and new rentals disabled; subscription eligibility is optional. While locked, the full game needs a premium purchase or, when subscription eligible, an active Glitch Pass; free trial time does not apply. Keep the lock on when enabling subscriptions. Free trial: trial_enabled (default true) and trial_minutes (1-240, default 15) set how long players without a license can play. With trial_enabled=false anyone can play with no time limit, paid games included (purchases become optional); the premium lock and the Glitch Pass requirement for streamed free games still apply. Demo/playtest access remains separate. This never creates purchases or charges.",
+    "Change title-owned premium/rental/subscription options or enable the purchase-required production lock (premium_purchase_required_for_full_game). Requires a developer-authorized commerce:write credential, confirm=true, and the current expected_version from glitch_get_game_monetization. The lock requires premium enabled with a valid premium price and new rentals disabled; subscription eligibility is optional. While locked, the full game needs a premium purchase or, when subscription eligible, an active Glitch Pass; free trial time does not apply. Keep the lock on when enabling subscriptions. Free-to-play games with ads: set is_subscription_eligible=true with subscription_removes_ads=true so everyone keeps playing free with ads and Glitch Pass subscribers play without ads (it needs no premium or rental price; with subscription_removes_ads=false a subscription-only game is locked to subscribers after the free trial). Free trial: trial_enabled (default true) and trial_minutes (1-240, default 15) set how long players without a license can play. With trial_enabled=false anyone can play with no time limit, paid games included (purchases become optional); the premium lock and the Glitch Pass requirement for streamed free games still apply. Demo/playtest access remains separate. This never creates purchases or charges.",
     z.object({
       ...optionalTitleShape,
       expected_version: z.string().regex(/^[0-9a-f]{64}$/),
@@ -1269,6 +1269,7 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
       rental_price: z.number().min(0).max(999999).nullable().optional(),
       rental_duration_hours: z.number().int().min(1).max(8760).optional(),
       is_subscription_eligible: z.boolean().optional(),
+      subscription_removes_ads: z.boolean().optional(),
       premium_purchase_required_for_full_game: z.boolean().optional(),
       trial_enabled: z.boolean().optional(),
       trial_minutes: z.number().int().min(1).max(240).optional()

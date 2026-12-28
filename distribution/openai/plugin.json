@@ -1,7 +1,7 @@
 {
   "name": "glitch-mcp",
-  "version": "1.0.2",
-  "description": "Marketing productivity workflows for game studios: market research, reporting, campaign planning and social content drafts.",
+  "version": "1.0.4",
+  "description": "Connect ChatGPT to Glitch to analyze player behavior, research games and manage marketing campaigns.",
   "author": {
     "name": "Glitch",
     "url": "https://www.glitch.fun"
@@ -72,12 +72,12 @@
         }
       },
       "publication": {
-        "release_notes": "Clarify the marketing productivity listing, remove pricing references, and specify public game references for reviewer research scenarios."
+        "release_notes": "Update the display name and describe game marketing, player analytics and server-side campaign execution. No tool or permission changes."
       },
       "interface": {
-        "displayName": "Glitch",
-        "shortDescription": "Game marketing workflows",
-        "longDescription": "Glitch is a marketing productivity tool for game developers and studio marketing teams. Research comparable Steam games, summarize game session and wishlist reports, research Twitch audiences, review creator campaign settings, and prepare social content drafts. Manage these workflows in one conversation using the games in your connected Glitch account. Campaign and social operations depend on the account configuration. Changes to campaigns and publishing require confirmation.",
+        "displayName": "Glitch Game Marketing MCP",
+        "shortDescription": "Game marketing and analytics",
+        "longDescription": "Connect ChatGPT to Glitch to manage your game’s marketing and analyze player behavior using natural language prompts.\n\n• Player analytics and playtesting — Track retention and attribution, and review playtester feedback.\n• Influencer marketing and email outreach — Find active creators who play similar games. Offer game keys or arrange paid partnerships.\n• Social media — Create, schedule, publish and analyze posts.\n• Steam and Twitch research — Compare games and analyze livestream activity.\n• Cross-platform analytics — Compare performance across connected games and storefronts.\n• Ad management — Use conversion APIs to optimize ad delivery. Reddit is supported for ads management only.\n\nAvailable tools depend on your Glitch setup. Glitch also supports distribution through itch.io, Meta, Steam, Amazon and Google Play.\n\nGlitch’s servers collect data and run configured campaigns even when ChatGPT is offline, reducing token use by avoiding continuous model requests.",
         "developerName": "Glitch",
         "category": "Productivity",
         "capabilities": [

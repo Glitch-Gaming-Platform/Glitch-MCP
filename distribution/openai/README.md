@@ -1,6 +1,6 @@
 # Glitch public OpenAI plugin
 
-This directory is the source of the public ChatGPT/Codex submission package. The stable package ID is glitch-mcp; the display name is Glitch. Uses hosted OAuth with CIMD preference and DCR fallback, scope mcp:use. No secret is bundled.
+This directory is the source of the public ChatGPT/Codex submission package. The stable package ID is glitch-mcp; the display name is Glitch Game Marketing MCP. Uses hosted OAuth with CIMD preference and DCR fallback, scope mcp:use. No secret is bundled.
 
 Build: from this directory, run `zip -X ../../../glitch-openai.zip plugin.json mcp.json assets/glitch.png` (or choose a separate output path).
 
