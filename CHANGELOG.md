@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Cross-promotion actions are spread over random times instead of going out together.
+  `cross_promotion.actions` accepts `status=scheduled` and returns the time in
+  `next_attempt_at`. `cross_promotion.approve_action` can return `scheduled` when another
+  action just went out; approving it again publishes it now.
+
 ## 0.20.0 — December 28, 2026
 
 - Reddit community research is back and needs no Reddit account or OAuth:
