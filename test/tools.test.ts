@@ -1449,6 +1449,16 @@ describe("Glitch MCP tools", () => {
     expect(mock.requests[0]?.body).toMatchObject({ status: "ready" });
   });
 
+  it("explains when an older node build is being put back on its server", async () => {
+    const mock = createFetchMock(() => jsonResponse({ data: { id: "build_1", status: "processing" } }, 202));
+    const client = new GlitchClient(config, mock.fetch);
+    const result = await callTool("glitch_update_deployment_status", client, { build_id: "build_1", status: "ready" });
+
+    expect(result.isError).toBeUndefined();
+    expect(JSON.stringify(result)).toContain("The current version stays live");
+    expect(JSON.stringify(result)).toContain("/games/admin/title_default/deploy");
+  });
+
   it("deploys a build end to end through the multipart flow", async () => {
     const mock = createFetchMock((req) => {
       if (req.url.endsWith("/deployments/multipart/initiate")) {

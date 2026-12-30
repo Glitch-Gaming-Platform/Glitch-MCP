@@ -24,7 +24,7 @@ describe("Glitch MCP server instructions", () => {
     for (const name of ["glitch_get_hosting", "glitch_create_hosting_site", "glitch_estimate_hosting_services", "glitch_apply_hosting_services"]) {
       expect(description(name), name).toContain("glitch_deploy_game_build");
     }
-    expect(description("glitch_update_deployment_status")).toContain("does not bring the older server back");
+    expect(description("glitch_update_deployment_status")).toContain("Glitch deploys the stored upload again");
     for (const guide of ["deploy", "hosting"] as const) {
       expect(renderIntegrationGuide(guide, undefined)).toContain("a game upload already includes its hosting");
     }

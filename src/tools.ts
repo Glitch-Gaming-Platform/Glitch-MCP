@@ -3970,13 +3970,17 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
   defineTool(
     "glitch_update_deployment_status",
     "Update Deployment Status",
-    "Update a finished game build's deployment status. Never use this tool to set ready while a build is processing; the deployment job owns that transition and HTTP 400 is expected. Setting ready activates an eligible inactive build for its production, demo, or playtest channel; for node builds this does not bring the older server back, so upload the earlier version again to roll back; inactive or failed removes it from launch selection. After activation, list deployments again and verify the public play response uses this build's deployment_type and URL.",
+    "Update a finished game build's deployment status. Never use this tool to set ready while a build is processing; the deployment job owns that transition and HTTP 400 is expected. Setting ready activates an eligible inactive build for its production, demo, or playtest channel; if a newer upload replaced a node build's server, Glitch deploys the stored upload again: the result says processing, the current version stays live, and this build goes live when it is ready; inactive or failed removes it from launch selection. After activation, list deployments again and verify the public play response uses this build's deployment_type and URL.",
     z.object({ ...optionalTitleShape, build_id: z.string().min(1).max(191), status: z.enum(["ready", "inactive", "failed"]) }),
     false,
     async (client, input) => {
       const titleId = client.resolveTitleId(input.title_id);
       const data = await client.updateDeploymentStatus(titleId, input.build_id, { status: input.status });
-      return toolSuccess({ title: "Deployment status updated", summary: `Build ${input.build_id} set to ${input.status}.`, data, links: [{ name: "Open deploy", url: client.dashboardUrl("deploy", { titleId }) }] });
+      const build = (data.data ?? data) as JsonObject;
+      const summary = input.status === "ready" && build.status === "processing"
+        ? `Build ${input.build_id} is being put back on its server because a newer upload replaced it. The current version stays live; poll the deployment list until this build is ready.`
+        : `Build ${input.build_id} set to ${input.status}.`;
+      return toolSuccess({ title: "Deployment status updated", summary, data, links: [{ name: "Open deploy", url: client.dashboardUrl("deploy", { titleId }) }] });
     }
   ),
 

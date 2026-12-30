@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Each `node` build type (production, demo, playtest) has its own server and address, and
+  setting an older `node` build to ready now puts its server back. When that needs a new
+  deployment, `glitch_update_deployment_status` reports processing and the current version
+  stays live until the older one is ready.
+
 ## 0.21.0 — December 30, 2026
 
 - The instructions and guides name the two dashboard pages: Deploy for game uploads and
@@ -7,8 +14,8 @@
 - Deployment instructions now say plainly that a normal game upload includes its hosting for
   every deployment type, and that a game with its own backend is one `node` upload. Glitch
   Hosting is described as the separate product it is. The deploy guide covers
-  `capacity_model`, public variables, temporary disk, address changes, shared demo/playtest
-  servers and rollback for `node` builds.
+  `capacity_model`, public variables, temporary disk, address changes and rollback for
+  `node` builds.
 - Cross-promotion actions are spread over random times instead of going out together.
   `cross_promotion.actions` accepts `status=scheduled` and returns the time in
   `next_attempt_at`. `cross_promotion.approve_action` can return `scheduled` when another
