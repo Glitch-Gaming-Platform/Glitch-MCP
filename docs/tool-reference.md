@@ -344,6 +344,10 @@ happens when the trial ends. A plan that already ended returns
 
 ### Game website hosting
 
+Glitch Hosting is separate from putting a game on Glitch. `glitch_deploy_game_build` already
+includes hosting for every deployment type, and a game with its own backend is one `node`
+build. Use the tools below for standalone websites, custom domains, databases and services.
+
 `glitch_get_hosting` returns the hosting account, pooled bandwidth usage,
 sites, releases, domains, databases, and current plan catalog.
 

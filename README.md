@@ -555,7 +555,18 @@ Full contract: [docs/tool-reference.md](docs/tool-reference.md).
 
 Hosted facade contract: [docs/hosted-api-contract.md](docs/hosted-api-contract.md).
 
+## Put A Game On Glitch
+
+Use `glitch_deploy_game_build`. The upload includes the hosting its deployment type needs:
+files for `iframe`/`wasm`, a running server for `node`, and streaming servers for
+`streamed_native`/`pixel_streaming`. A game with its own backend is one `node` upload that
+serves both the game and its API. No Hosting site, Hosting service or outside server is
+needed. Read `glitch_get_integration_guide` with `guide=deploy` for the edge cases.
+
 ## Deploy A Hosted Game Website
+
+This is the separate Glitch Hosting product, for a standalone website in addition to, or
+instead of, the game's Glitch page.
 
 Glitch MCP can handle the complete website deployment flow with one scoped MCP token:
 

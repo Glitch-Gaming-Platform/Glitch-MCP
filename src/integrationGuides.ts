@@ -57,10 +57,12 @@ const MCP_GUIDE_NOTES: Record<IntegrationGuideKey, readonly string[]> = {
     "Check sessions and retention arrive: `glitch_get_session_reports`."
   ],
   deploy: [
+    "`glitch_deploy_game_build` is the whole deployment: it includes hosting for every deployment type. A game with its own backend is one upload with deployment_type=node. Do not also call the `glitch_*_hosting_*` tools unless a reason listed under \"When separate Hosting is the right choice\" applies.",
     `CI or Glitch-Cli-Deploy credentials: \`glitch_create_runtime_token\` with purpose=deploy (GLITCH_TITLE_ID + GLITCH_TITLE_TOKEN). ${TOKEN_TOOLS}`,
     "Upload a build from this machine with `glitch_deploy_game_build`, follow it with `glitch_list_deployments`, and go live or offline with `glitch_update_deployment_status`."
   ],
   hosting: [
+    "Wrong guide if the game is played on Glitch and only needs to go online or have a backend: read guide=deploy and use `glitch_deploy_game_build`. Hosting is a separate product.",
     `Hosting CLI credentials: \`glitch_create_runtime_token\` with purpose=hosting (GLITCH_HOSTING_TOKEN). ${TOKEN_TOOLS}`,
     "Manage the site directly: `glitch_get_hosting`, `glitch_create_hosting_site`, `glitch_deploy_hosting_build`, `glitch_list_hosting_releases`, `glitch_promote_hosting_release`, and the domain tools `glitch_check_hosting_domain` / `glitch_connect_hosting_domain` / `glitch_verify_hosting_domain`."
   ],

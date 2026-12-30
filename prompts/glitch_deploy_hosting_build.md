@@ -4,6 +4,8 @@ description: Deploy a game build to Glitch Hosting.
 
 Use Glitch MCP tool `glitch_deploy_hosting_build` to deploy this game as an independent hosted website.
 
+A game played on Glitch does not need this. Its normal upload (`glitch_deploy_game_build`) already includes hosting for every deployment type, and a game with its own backend is one `node` build. If that is what I asked for, do that instead and skip Hosting. Hosting is for a separate website, custom domain, managed database, private server secrets, separate workers, or a backend shared between games.
+
 Deployment placement: use only the public Glitch Hosting placement contract for new creator game builds. The consolidated Azure Docker VM is an operator-managed migration for existing reviewed games, not a self-service Hosting target. A healthy container or ready build does not prove traffic cutover; require a published active release, final public HTTPS/gameplay checks, and data/authoritative-writer verification for stateful migrations. Never switch Azure revision traffic or deactivate old servers from an ordinary Hosting MCP workflow.
 
 For standalone static websites, marketing pages and preorder landing pages

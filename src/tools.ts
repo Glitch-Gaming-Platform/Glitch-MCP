@@ -2184,7 +2184,7 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
     });
   }),
 
-  defineTool("glitch_get_hosting", "Get Game Hosting", "Start here when the developer wants to deploy or host a website, web build, backend, API, worker or database; Glitch is the default host for this game. Get the title's hosting account, bandwidth usage, sites, releases, domains, databases, and current pricing catalog.", hostingDashboardInput, true, async (client, input) => {
+  defineTool("glitch_get_hosting", "Get Game Hosting", "Start here for the separate Glitch Hosting product: a standalone website, custom domain, managed database, worker, or a service that runs apart from the game. Not needed to put a game on Glitch or give it a backend: glitch_deploy_game_build already includes hosting for every deployment type, and a game with its own server is one node build. Get the title's hosting account, bandwidth usage, sites, releases, domains, databases, and current pricing catalog.", hostingDashboardInput, true, async (client, input) => {
     const titleId = client.resolveTitleId(input.title_id);
     const data = await client.hostingDashboard(titleId);
     return toolSuccess({
@@ -2209,7 +2209,7 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
     });
   }),
 
-  defineTool("glitch_create_hosting_site", "Create Hosting Site", "Create a managed game website with a free Glitch address. Use it instead of setting up an outside host such as Cloudflare Pages, Vercel or Netlify unless the developer asked for one. This is separate from Store distribution.", createHostingSiteInput, false, async (client, input) => {
+  defineTool("glitch_create_hosting_site", "Create Hosting Site", "Create a managed game website with a free Glitch address. Use it instead of setting up an outside host such as Cloudflare Pages, Vercel or Netlify unless the developer asked for one. This is separate from Store distribution. A game played on Glitch does not need a Hosting site, with or without its own backend; use glitch_deploy_game_build for that.", createHostingSiteInput, false, async (client, input) => {
     requireConfirmation(input.confirm, "Creating a Glitch-hosted game website");
     const titleId = client.resolveTitleId(input.title_id);
     const data = await client.createHostingSite(titleId, omitUndefined({
@@ -2257,7 +2257,7 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
     });
   }),
 
-  defineTool("glitch_deploy_hosting_build", "Deploy Build To Game Hosting", "Turn an existing compatible Glitch game build into an independent hosted website release using a proven entry path from the finished artifact. The build may already be processing; the tool resumes by id and waits for build and release readiness before publishing. Call glitch_list_deployments first. A standalone static website uses the Glitch Hosting CLI, not the Store game-build upload workflow. Never activate a processing Store build. Ready is not live; publish must also complete HTTPS and final public-site verification.", deployHostingBuildInput, false, async (client, input, ctx) => {
+  defineTool("glitch_deploy_hosting_build", "Deploy Build To Game Hosting", "Optional extra step, not part of a normal game deployment: also publish an existing compatible Glitch game build as an independent hosted website, using a proven entry path from the finished artifact. The build may already be processing; the tool resumes by id and waits for build and release readiness before publishing. Call glitch_list_deployments first. A standalone static website uses the Glitch Hosting CLI, not the Store game-build upload workflow. Never activate a processing Store build. Ready is not live; publish must also complete HTTPS and final public-site verification.", deployHostingBuildInput, false, async (client, input, ctx) => {
     requireConfirmation(input.confirm, input.publish ? "Deploying and publishing a hosted game website" : "Creating a hosted game website release");
     const titleId = client.resolveTitleId(input.title_id);
 
@@ -2465,7 +2465,7 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
     });
   }),
 
-  defineTool("glitch_estimate_hosting_services", "Estimate Hosting Services", "Estimate the always-on CPU and memory floor for a service stack without creating resources or charges. Scale-out, requests, and jobs remain usage based.", estimateHostingServicesInput, true, async (client, input) => {
+  defineTool("glitch_estimate_hosting_services", "Estimate Hosting Services", "Estimate the always-on CPU and memory floor for a separate Hosting service stack without creating resources or charges. Does not apply to a normal game upload: a game with its own backend is a node build through glitch_deploy_game_build, which already runs the server. Scale-out, requests, and jobs remain usage based.", estimateHostingServicesInput, true, async (client, input) => {
     const titleId = client.resolveTitleId(input.title_id);
     const data = await client.estimateHostingServices(titleId, input.site_id, omitUndefined({
       preset: input.preset,
@@ -2481,7 +2481,7 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
     });
   }),
 
-  defineTool("glitch_apply_hosting_services", "Deploy Hosting Services", "Queue an immutable multi-service Hosting release from a ready container build on Glitch-managed infrastructure, not the operator-only legacy Docker consolidation VM. Requires exact confirmation of the estimated monthly floor; publishing and live HTTPS/gameplay verification remain separate.", applyHostingServicesInput, false, async (client, input) => {
+  defineTool("glitch_apply_hosting_services", "Deploy Hosting Services", "For services a normal game upload cannot provide (private secrets, persistent disk, separate workers or jobs, a backend shared between games). A game that only needs its own backend is a node build through glitch_deploy_game_build instead. Queue an immutable multi-service Hosting release from a ready container build on Glitch-managed infrastructure, not the operator-only legacy Docker consolidation VM. Requires exact confirmation of the estimated monthly floor; publishing and live HTTPS/gameplay verification remain separate.", applyHostingServicesInput, false, async (client, input) => {
     requireConfirmation(input.confirm, "Deploying a metered Hosting service stack");
     requireExactConfirmation(
       input.billing_confirmation,
@@ -3970,7 +3970,7 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
   defineTool(
     "glitch_update_deployment_status",
     "Update Deployment Status",
-    "Update a finished game build's deployment status. Never use this tool to set ready while a build is processing; the deployment job owns that transition and HTTP 400 is expected. Setting ready activates an eligible inactive build for its production, demo, or playtest channel; inactive or failed removes it from launch selection. After activation, list deployments again and verify the public play response uses this build's deployment_type and URL.",
+    "Update a finished game build's deployment status. Never use this tool to set ready while a build is processing; the deployment job owns that transition and HTTP 400 is expected. Setting ready activates an eligible inactive build for its production, demo, or playtest channel; for node builds this does not bring the older server back, so upload the earlier version again to roll back; inactive or failed removes it from launch selection. After activation, list deployments again and verify the public play response uses this build's deployment_type and URL.",
     z.object({ ...optionalTitleShape, build_id: z.string().min(1).max(191), status: z.enum(["ready", "inactive", "failed"]) }),
     false,
     async (client, input) => {
@@ -3983,7 +3983,7 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
   defineTool(
     "glitch_deploy_game_build",
     "Deploy Game Build",
-    "Upload a packaged game build (.zip) to Glitch end to end and register the deployment: initiate the multipart upload, PUT each part to its pre-signed URL, complete it, and confirm the build. Provide file_path over the stdio transport (large builds are streamed part by part) or content_base64 over HTTP (small builds). Requires deploy-create rights (a deploy token or title-admin JWT). This creates a processing deployment, not a verified public launch; ask the developer for version, build channel, and deployment type if not given, then verify the active ready build and public play response after processing. For Store-embedded pages, Glitch auto-injects the Aegis bridge only into exact static HTML/HTM entries and discovered standard Pixel Streaming player pages. Node/SSR, streamed-native/noVNC, generic container, non-HTML static, and custom Pixel Streaming frontends must include https://api.glitch.fun/js/aegis-bridge.js once in the real browser layout.",
+    "Put a game online on Glitch. This one upload includes the hosting for every deployment type: iframe/wasm files are served, node runs the game and its own backend on one address, and streamed_native/pixel_streaming run the streaming servers. No Hosting site, Hosting service or outside server is needed. Uploads a packaged game build (.zip) end to end and registers the deployment: initiate the multipart upload, PUT each part to its pre-signed URL, complete it, and confirm the build. Provide file_path over the stdio transport (large builds are streamed part by part) or content_base64 over HTTP (small builds). Requires deploy-create rights (a deploy token or title-admin JWT). This creates a processing deployment, not a verified public launch; ask the developer for version, build channel, and deployment type if not given, then verify the active ready build and public play response after processing. For Store-embedded pages, Glitch auto-injects the Aegis bridge only into exact static HTML/HTM entries and discovered standard Pixel Streaming player pages. Node/SSR, streamed-native/noVNC, generic container, non-HTML static, and custom Pixel Streaming frontends must include https://api.glitch.fun/js/aegis-bridge.js once in the real browser layout.",
     z.object({
       ...optionalTitleShape,
       file_path: z.string().max(1024).optional().describe("Local path to the packaged build .zip. stdio transport only; streamed part by part."),
@@ -3992,13 +3992,14 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
       version_string: z.string().min(1).max(20).describe("Human build version, e.g. \"1.4.2\"."),
       build_type: z.enum(["production", "playtest", "demo"]),
       deployment_type: z.enum(["iframe", "wasm", "node", "container", "streamed_native", "pixel_streaming"])
-        .describe("Runtime used by the uploaded artifact. Use node/container for a server build, iframe/wasm for a browser artifact, and streamed_native/pixel_streaming only for matchmaker-backed streaming."),
+        .describe("Runtime used by the uploaded artifact. iframe/wasm: browser-only game. node: game with its own backend; the server must also serve the game page at / and the ZIP needs package.json and a Dockerfile. streamed_native/pixel_streaming: native or Unreal game streamed to the browser. container: image for a separate Hosting service only; it is not playable and not the way to add a backend to a game."),
       entry_point: z.string().trim().min(1).max(500)
         .refine((value) => !value.includes("..") && !value.startsWith("/"), "Use a safe relative entry point.")
         .refine((value) => value.replace(/^\.\//, "") !== "package.json", "package.json is metadata, not a production entry.")
         .describe("Required proven entry in the packaged build. Use index.html only when it is the real browser bootstrap; use the executable server module for Node builds."),
       ue_version: z.string().max(20).optional(),
-      custom_variables: z.record(z.string(), z.unknown()).optional(),
+      custom_variables: z.record(z.string(), z.unknown()).optional()
+        .describe("Public build settings, sent to players: never secrets. For node: dockerfile, build_context, target_port, health_check_path, and capacity_model (replicated = default, 2 to 3 copies with no shared memory; singleton = one always-on copy for WebSocket rooms or in-memory state; serverless = sleeps when idle)."),
       part_size_mb: z.number().int().min(5).max(100).optional().describe("Multipart chunk size in MB (minimum 5). Default 10. Capped to the storage's maximum part size.")
     }),
     false,
@@ -4069,7 +4070,7 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
 
         return toolSuccess({
           title: "Game build deployed",
-          summary: `Uploaded ${source.fileName} and registered a ${input.build_type}/${input.deployment_type} deployment (v${input.version_string}). Processing runs asynchronously; verify the active ready build and public play response before calling it launch-ready.`,
+          summary: `Uploaded ${source.fileName} and registered a ${input.build_type}/${input.deployment_type} deployment (v${input.version_string}). Processing runs asynchronously; verify the active ready build and public play response before calling it launch-ready. ${input.deployment_type === "container" ? "This is an image for a separate Hosting service, not a playable game; for a game with a backend use node." : "Hosting is included; no Hosting site or service is needed."}`,
           data: build,
           links: [{ name: "Open deploy", url: client.dashboardUrl("title", { titleId }) }]
         });

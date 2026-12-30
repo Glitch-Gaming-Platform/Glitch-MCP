@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Deployment instructions now say plainly that a normal game upload includes its hosting for
+  every deployment type, and that a game with its own backend is one `node` upload. Glitch
+  Hosting is described as the separate product it is. The deploy guide covers
+  `capacity_model`, public variables, temporary disk, address changes, shared demo/playtest
+  servers and rollback for `node` builds.
 - Cross-promotion actions are spread over random times instead of going out together.
   `cross_promotion.actions` accepts `status=scheduled` and returns the time in
   `next_attempt_at`. `cross_promotion.approve_action` can return `scheduled` when another

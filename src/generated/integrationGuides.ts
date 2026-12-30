@@ -640,6 +640,157 @@ Title-scoped MCP commerce management executes directly with the required abiliti
 Checkout and restoration must run inside an in-game modal/overlay iframe. Never navigate/reload the original game, even if embedding or external authentication fails. Preserve game DOM/session/progress, trap and restore focus, and explicitly pause/resume game input/audio.
 `;
 //#endregion
+//#region ../Glitch-React-Frontend/src/templates/marketing/component/section/titles/deploymentPathGuide.js
+/**
+* Which Glitch product runs what: a normal game upload (Deploy) already includes
+* its hosting for every deployment type; Glitch Hosting is a separate product.
+* Shown at the top of both the deploy and hosting guides, in the dashboard export
+* and through the MCP. The facts mirror ProcessGameDeploymentJob,
+* ServerCapacityModel and GameDeploymentController in the backend.
+*/
+var DEPLOYMENT_PATH_TITLE = "Start here: a game upload already includes its hosting";
+var DEPLOYMENT_PATH_RUNTIMES = [
+	{
+		type: "iframe",
+		use: "HTML5/JavaScript game that runs fully in the browser.",
+		runs: "Glitch serves the files over HTTPS. No server process.",
+		backend: "No server code of its own. If the game needs some, upload it as `node` instead."
+	},
+	{
+		type: "wasm",
+		use: "Unity WebGL, Godot HTML5 or another WebAssembly export.",
+		runs: "Glitch serves the files over HTTPS. No server process.",
+		backend: "Same as `iframe`: to add a server, put the export inside a `node` build that serves it."
+	},
+	{
+		type: "node",
+		use: "Web game with its own backend: API, server-checked scores, WebSocket rooms, server-side rendering.",
+		runs: "Glitch builds the Dockerfile, runs the server, and gives it a public HTTPS address, health checks and restarts.",
+		backend: "Yes. The game and its backend are one upload on one address."
+	},
+	{
+		type: "streamed_native",
+		use: "Native Linux game streamed to the browser.",
+		runs: "Glitch runs the game machines, the stream and the matchmaking that gives each player an instance.",
+		backend: "The game process is included. Instances do not share memory or disk, so shared state must live elsewhere."
+	},
+	{
+		type: "pixel_streaming",
+		use: "Unreal Engine game streamed to the browser (Linux `.sh` or Windows `.exe`).",
+		runs: "Glitch runs the GPU machines, signaling, TURN and matchmaking.",
+		backend: "The game process is included. Instances do not share memory or disk, so shared state must live elsewhere."
+	},
+	{
+		type: "container",
+		use: "Image for a Glitch Hosting service. The only type that is not a playable game upload.",
+		runs: "Nothing until a Hosting service uses the image.",
+		backend: "Do not pick this for a game's backend just because it has a Dockerfile; `node` also uses a Dockerfile."
+	}
+];
+var DEPLOYMENT_PATH_DECISIONS = [
+	"The game is played on Glitch and Glitch's own features cover the need (cloud saves, leaderboards, achievements, multiplayer lobbies, purchases, analytics): keep the normal `iframe` or `wasm` upload. No backend is needed.",
+	"The game is played on Glitch and needs its own server code: make **one `node` upload** with the game and the server inside. No Hosting site, Hosting service, `gl_host_` token or outside server.",
+	"The game is native or Unreal and streamed: one `streamed_native` or `pixel_streaming` upload. Glitch runs the servers.",
+	"Something from the \"When separate Hosting is the right choice\" list applies: use Glitch Hosting for that part, say which reason applies, and get approval before anything paid."
+];
+var DEPLOYMENT_PATH_NODE_STEPS = [
+	"The server must serve the game page itself: `GET /` returns the game's HTML with status 200. Players are always sent to `/`, whatever `entry_point` says. An API-only server fails the public page check, so do not upload the backend alone.",
+	"Serve the browser build (HTML, JS, WASM, assets) from the same server, and call the backend with relative URLs such as `/api/score`. Same address means no CORS setup.",
+	"Put `package.json`, the server entry and a production `Dockerfile` in the same folder of the ZIP. The Dockerfile decides what runs, so a server in another language also works, but `package.json` must still be there.",
+	"Listen on `0.0.0.0` and one port (3000 unless you set `target_port`). WebSockets use the same address (`wss://`). Other public ports and UDP are not available.",
+	"Add the Aegis bridge script to the served HTML, because Glitch does not patch pages a server generates.",
+	"Upload with `deployment_type: \"node\"`, then wait for that build id to become `ready`. It goes live by itself."
+];
+var DEPLOYMENT_PATH_CAPACITY = [
+	[
+		"`replicated` (default)",
+		"2 to 3 copies; the minimum cannot go below 2.",
+		"Requests that any copy can answer. Players are not pinned to one copy, so nothing may depend on memory or local files."
+	],
+	[
+		"`singleton`",
+		"Exactly 1 copy, always on.",
+		"WebSocket rooms, live worlds, timers, or anything held in memory. Updates restart it."
+	],
+	[
+		"`serverless`",
+		"0 to 10 copies; sleeps when nobody plays.",
+		"Small backends with quiet periods. The first request after a pause is slower, and timers do not run while it sleeps."
+	]
+];
+var DEPLOYMENT_PATH_EDGE_CASES = [
+	"**Saved data on the server:** the server's disk is temporary. Files and SQLite data are lost on every update or restart, and copies do not share them. Keep player data in Glitch Cloud Save, leaderboards, achievements or purchases, or in a managed database (a Hosting feature, see below).",
+	"**Secrets:** `custom_variables` are public. The play response sends them to every player, so never put a key there, in the ZIP or in the Dockerfile. A normal game upload has no self-service secret store; a `secretref:<name>` value works only if Glitch already set up that named secret for this game. First try a design that needs no secret, such as checking the player with Glitch using the player's own token. If a private value is unavoidable, stop and tell the developer: run that part as a Hosting service, where a billing manager adds server secrets on the Hosting page, or ask Glitch support for a named secret.",
+	"**Moving a live game from `iframe`/`wasm` to `node`:** the game's web address changes, so progress in `localStorage` or IndexedDB from the old address cannot be read. Before switching, release a version of the current build that moves saves to Glitch Cloud Save. Guests without an account may still lose browser-only progress; tell the developer before going live. Later `node` uploads normally keep the same address.",
+	"**Read the address, do not guess it:** use `cdn_url` from the ready build for allowed origins and callbacks. It is based on the game's name, so renaming the game can change it on the next upload.",
+	"**Demo and playtest builds:** all `node` builds of one game share one running server, whatever their `build_type`. A `node` demo or playtest upload replaces the server that production `node` players are using. Do not upload one while a production `node` build is live; test locally or use a separate test title.",
+	"**Rollback:** setting an older `node` build to `ready` does not bring its server back; the newest server keeps running. To roll back, upload the earlier version again. Browser-only builds do switch back with a status change.",
+	"**Removed settings stay:** leaving a variable out of `custom_variables`, or sending it empty, does not remove it from a `node` server that already has it. Send the new value explicitly.",
+	"**Updates:** a new version replaces the running server. Handle `SIGTERM`, save open work, and let players reconnect.",
+	"**Stores that take web files (itch.io and similar):** only `iframe` and `wasm` builds can be pushed there. If the game is `node` on Glitch, keep a browser-only build for those stores and call the backend by its full HTTPS address with CORS for that store's origin.",
+	"**Several games:** each game uploads its own `node` build with its own backend. Share one backend between games only through Hosting.",
+	"**Existing build:** list the builds first. Reuse a `processing` or `ready` build instead of uploading the same files again. A game that already runs as `node` already has its server.",
+	"**Cost:** Hosting plans and Hosting service estimates are for the separate Hosting product. Do not quote them for a normal game upload, and do not promise a price you cannot read from Glitch."
+];
+var DEPLOYMENT_PATH_HOSTING_REASONS = [
+	"a website, landing page or web app that is not the game on its Glitch page;",
+	"the game on its own website or custom domain, in addition to its Glitch page;",
+	"a managed database, private server secrets or a persistent disk;",
+	"several services, background workers or scheduled jobs that run apart from the game server;",
+	"one backend shared by several games, or a backend for a downloadable, mobile, console or Steam game that is not played through a Glitch web build."
+];
+var buildDeploymentPathMarkdown = () => [
+	`## ${DEPLOYMENT_PATH_TITLE}`,
+	"",
+	"**Uploading a game to Glitch puts it online. Glitch provides the hosting that deployment type needs, including a running server for `node` and streaming servers for native and Unreal games.** Upload it with the Deploy page, the deploy CLI or `glitch_deploy_game_build`. That is the whole deployment.",
+	"",
+	"**Glitch Hosting is a separate product** for websites, databases and standalone services. A game played on Glitch does not need it to go online or to have a backend. \"The game needs a backend\" is not by itself a reason to use Hosting or an outside server.",
+	"",
+	"### What each game upload includes",
+	"| deployment_type | Use it for | What Glitch runs for you | Its own backend |",
+	"| --- | --- | --- | --- |",
+	...DEPLOYMENT_PATH_RUNTIMES.map((runtime) => `| \`${runtime.type}\` | ${runtime.use} | ${runtime.runs} | ${runtime.backend} |`),
+	"",
+	"Unity, Godot and Unreal are engines, not deployment types: pick the row that matches the exported build.",
+	"",
+	"### Choose in this order",
+	...DEPLOYMENT_PATH_DECISIONS.map((step, index) => `${index + 1}. ${step}`),
+	"",
+	"If the developer says \"just deploy the game normally\", they mean a game upload. Do not add Hosting to it.",
+	"",
+	"### A game with a backend: one `node` upload",
+	...DEPLOYMENT_PATH_NODE_STEPS.map((step, index) => `${index + 1}. ${step}`),
+	"",
+	"Set how the server runs with `custom_variables.capacity_model`:",
+	"",
+	"| capacity_model | Copies | Use it for |",
+	"| --- | --- | --- |",
+	...DEPLOYMENT_PATH_CAPACITY.map((row) => `| ${row.join(" | ")} |`),
+	"",
+	"Example for a game with live rooms held in memory:",
+	"```json",
+	JSON.stringify({
+		deployment_type: "node",
+		entry_point: "server.js",
+		custom_variables: {
+			dockerfile: "Dockerfile",
+			target_port: 3e3,
+			health_check_path: "/health",
+			capacity_model: "singleton"
+		}
+	}, null, 2),
+	"```",
+	"",
+	"### Edge cases to check before going live",
+	...DEPLOYMENT_PATH_EDGE_CASES.map((item) => `- ${item}`),
+	"",
+	"### When separate Hosting is the right choice",
+	"Use Glitch Hosting only for:",
+	...DEPLOYMENT_PATH_HOSTING_REASONS.map((item) => `- ${item}`),
+	"",
+	"Needing one of these does not move the game itself: keep the game as its normal upload and use Hosting for that part only."
+].join("\n");
+//#endregion
 //#region ../Glitch-React-Frontend/src/templates/marketing/component/section/titles/deploymentReadinessGuide.js
 var DEPLOYMENT_READINESS_TITLE = "Production readiness — every deployment type";
 var DEPLOYMENT_PREFLIGHT_STEPS = [
@@ -654,25 +805,25 @@ var DEPLOYMENT_RUNTIME_READINESS = [
 	{
 		type: "iframe",
 		label: "Static HTML / JavaScript",
-		configuration: "Build-time public settings or an explicitly implemented public runtime configuration file. There is no server process to read process.env; private API/database access belongs in a separate trusted backend.",
+		configuration: "Build-time public settings or an explicitly implemented public runtime configuration file. There is no server process to read process.env, so this build cannot hold private API or database access. If the game needs its own backend, upload the game and its server together as one `node` build; separate Hosting is not required.",
 		verification: "Verify the real HTML entry, relative assets under the deployed build path, HTTPS API/CORS/CSP settings, Store bridge when embedded, and a playable first screen. No container port or Node startup settings are required."
 	},
 	{
 		type: "wasm",
 		label: "Unity / Godot / WebAssembly",
-		configuration: "Export-time public settings and the engine loader configuration. Supply the backend API origin publicly, never its credentials; server environment changes do not rewrite compiled assets.",
+		configuration: "Export-time public settings and the engine loader configuration. If the game calls a backend, supply its origin publicly, never its credentials; server environment changes do not rewrite compiled assets. To give the game its own backend, serve this export from a `node` build.",
 		verification: "Load the complete HTML/JS/WASM/data package; check MIME/compression, relative paths and any required cross-origin isolation headers, memory limits, browser console and actual gameplay."
 	},
 	{
 		type: "node",
 		label: "Node / SSR server",
-		configuration: "Inspect production startup guards and provide required non-secret runtime values through Custom Variables. Supply secrets through a separately verified private mechanism. Docker ARG and local .env values are not automatically runtime bindings.",
+		configuration: "Glitch runs this server as part of the game upload; no Hosting site or service is needed. Inspect production startup guards and provide required non-secret runtime values through Custom Variables. Supply secrets through a separately verified private mechanism. Docker ARG and local .env values are not automatically runtime bindings.",
 		verification: "Run the exact Docker ENTRYPOINT/CMD with production configuration. Bind 0.0.0.0 and align PORT, EXPOSE and target_port. Set health_check_path to a real unauthenticated readiness route and test public game HTML separately."
 	},
 	{
 		type: "container",
 		label: "Hosting service image",
-		configuration: "The Store upload builds an image only. Configure each consuming Hosting service independently: command, environment, secret references, database bindings, port, health check, storage and replica policy.",
+		configuration: "For Glitch Hosting services, not for a playable game or its backend (use `node` for that). The upload builds an image only. Configure each consuming Hosting service independently: command, environment, secret references, database bindings, port, health check, storage and replica policy.",
 		verification: "An image marked ready is not a running service or live Store build. Deploy the intended service/release and verify its readiness and public route, or its worker/job completion criterion when there is no browser surface."
 	},
 	{
@@ -2129,7 +2280,7 @@ var desktopAppCompatibilityNote$1 = `## Desktop App Compatibility
 - The Desktop App loads the deployed build and may append launch query parameters: \`title_id\`, \`game_id\`, \`install_id\`, \`user_install_id\`, and \`session_id\`. Read these values when present before creating fallback local identifiers.
 - Treat \`install_id\` as the Glitch install UUID for validate, Cloud Save, Leaderboards, Achievements, Multiplayer auth tickets, and reporting paths. Treat \`user_install_id\` as the game's stable local/account identifier only where the endpoint explicitly asks for it.
 - Call Glitch platform endpoints with the absolute API base URL \`${API_BASE$1}\`. Do NOT assume a relative \`/api/...\` path points to Glitch; relative paths go to the deployed game origin.
-- If the game has its own backend routes, configure an absolute game API origin in the build/deploy environment and allow Glitch/Desktop App origins with CORS. Do not make the Desktop App rewrite game-specific routes.
+- If the game has its own backend routes on a different origin than the game page, configure an absolute game API origin in the build/deploy environment and allow Glitch/Desktop App origins with CORS. Do not make the Desktop App rewrite game-specific routes.
 - Never ship admin JWTs, deploy tokens, server tokens, webhook secrets, or other server-only secrets in a client build loaded by the Desktop App.
 `;
 /** Fenced code block. */
@@ -5630,6 +5781,7 @@ var buildDeployLlmDoc = (titleId, context = {}) => {
 - Deploy tokens usually start with \`gl_deploy_\` and may have abilities such as \`deployments:read\`, \`deployments:create\`, \`deployments:activate\`, or \`deployments:*\`.
 - Never ship a deploy token in a game client, downloadable build, source map, public repo, or browser runtime.`),
 		buildContextBlock(t, context),
+		"\n" + buildDeploymentPathMarkdown(),
 		"\n## Page Scope",
 		"- This Deploy page covers browser uploads, multipart upload (S3 or Azure Blob), local/dev upload fallback, build confirmation, build status activation/rollback, deploy tokens, current build history, packaging rules for supported runtimes, CLI/automation, and common processing failures.",
 		"- Deploy is not runtime gameplay code. Do not call these endpoints from a shipped game client.",
@@ -5688,14 +5840,14 @@ var buildDeployLlmDoc = (titleId, context = {}) => {
 			],
 			[
 				"node",
-				"Server-rendered or Node-backed web game/app.",
+				"Web game with its own backend, or a server-rendered game. Glitch runs the server; no separate Hosting is needed.",
 				"`server.js`, `dist/server.js`, or the actual executable production entry—not `package.json`.",
 				"Include `package.json`, the executable production entry, and a production `Dockerfile` in the same build context. Put `Dockerfile` at the ZIP root by default; otherwise send exact `build_context` and `dockerfile` paths.",
 				"Developer-owned for normal server/SSR entries and generated pages. Glitch only patches a physical HTML entry file in the build context."
 			],
 			[
 				"container",
-				"Image-only artifact reused by a Hosting service stack.",
+				"Image-only artifact for a separate Hosting service stack. Not playable, and not the way to give a game a backend (use `node`).",
 				"The tested Docker ENTRYPOINT/CMD and service routing define runtime startup.",
 				"Include the selected Dockerfile and build context. The image is not activated as a Store build by this step.",
 				"Never automatically rewritten. Add the bridge to the application layout if the resulting browser surface is Store-embedded."
@@ -6014,6 +6166,7 @@ var buildDeployLlmDoc = (titleId, context = {}) => {
 		"- Do NOT zip a parent folder unless `entry_point` includes that parent folder path.",
 		"- Do NOT upload a Node build without its production Dockerfile. Keep `HOST`, `PORT`, Dockerfile `EXPOSE`, and `target_port` explicitly aligned.",
 		"- Do NOT ship native builds with third-party plugins pre-compiled against the standard Linux GNU toolchain (gcc/libstdc++) — common offenders are analytics SDKs, ad networks, and native audio plugins. Rebuild with Development Build OFF.",
+		"- Do NOT create a Hosting site, Hosting service or outside server just to give a Glitch-played game a backend; upload it as `node`.",
 		"- Do NOT use a public title token here — deploy requires a deploy token or admin JWT.",
 		"- DO preserve `upload_id`, `file_path`, PartNumber, and ETag exactly across retry/complete logic."
 	].join("\n");
@@ -9086,6 +9239,10 @@ var buildReportsCodeLlmDoc = (sectionKey, titleId, context = {}) => {
 //#region ../Glitch-React-Frontend/src/templates/marketing/component/section/titles/games_admin_ai_setup.js
 var buildHostingLlmDoc = (titleId, context = {}) => `# Glitch Website Hosting — Authoritative Setup Context
 
+> Stop if the goal is to put a game online on Glitch or give it a backend. A normal game upload already includes its hosting: use the deploy guide. This guide is for the separate Hosting product.
+
+${buildDeploymentPathMarkdown()}
+
 ${buildDeploymentReadinessMarkdown()}
 
 ## Purpose
@@ -9290,14 +9447,14 @@ var INTEGRATION_GUIDES = [
 	{
 		key: "deploy",
 		name: "Deployment",
-		description: "Package and upload builds for every deployment type (web/WASM, Node, container, streamed native, Unreal pixel streaming), per-engine export settings, the CLI, readiness checks and errors.",
+		description: "Put a game online on Glitch, with or without its own backend. The upload includes hosting for every deployment type (web/WASM, Node server, streamed native, Unreal pixel streaming); no separate Hosting needed. Packaging, the CLI, readiness checks and errors.",
 		page: "deploy",
 		build: (titleId, context) => buildDeployLlmDoc(titleId, context)
 	},
 	{
 		key: "hosting",
 		name: "Website hosting",
-		description: "Publish a game website with the Hosting CLI or SDK: hosting token, releases, promotion, domains and database rules.",
+		description: "Separate product for standalone websites, custom domains, databases and services. Not needed to put a game on Glitch or give it a backend (use deploy). Hosting CLI and SDK, token, releases, promotion, domains and database rules.",
 		page: "hosting",
 		build: (titleId, context) => buildHostingLlmDoc(titleId, context)
 	},
