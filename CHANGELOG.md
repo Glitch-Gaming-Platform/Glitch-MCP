@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.21.0 — December 30, 2026
 
+- The instructions and guides name the two dashboard pages: Deploy for game uploads and
+  Hosting for the separate Hosting product. "Open deploy" links now open the Deploy page.
 - Deployment instructions now say plainly that a normal game upload includes its hosting for
   every deployment type, and that a game with its own backend is one `node` upload. Glitch
   Hosting is described as the separate product it is. The deploy guide covers

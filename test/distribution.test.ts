@@ -44,6 +44,7 @@ function submission(overrides: Record<string, unknown> = {}) {
 describe("distribution tools", () => {
   it("links the distribution dashboard page", () => {
     const client = new GlitchClient(config);
+    expect(client.dashboardUrl("deploy", { titleId: "t 1" })).toBe("https://app.example.test/games/admin/t%201/deploy");
     expect(client.dashboardUrl("distribution", { titleId: "t 1" })).toBe("https://app.example.test/games/admin/t%201/distribution");
   });
 

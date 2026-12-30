@@ -175,7 +175,7 @@ export class GlitchClient {
     return this.titles.get() || this.config.defaultTitleId;
   }
 
-  dashboardUrl(kind: "title" | "run" | "action" | "billing" | "hosting" | "distribution" | "leaderboards" | "achievements" | "reports" | "playtesting", input: { titleId: string; runId?: string; actionId?: string; reportPath?: string }): string {
+  dashboardUrl(kind: "title" | "run" | "action" | "billing" | "deploy" | "hosting" | "distribution" | "leaderboards" | "achievements" | "reports" | "playtesting", input: { titleId: string; runId?: string; actionId?: string; reportPath?: string }): string {
     const base = this.config.dashboardBaseUrl.replace(/\/+$/, "");
     const titlePath = `${base}/agents/titles/${encodeURIComponent(input.titleId)}`;
 
@@ -189,6 +189,9 @@ export class GlitchClient {
       case "billing":
         // The MCP title page holds the single $10/month Glitch MCP checkout.
         return `${base}/mcp/titles/${encodeURIComponent(input.titleId)}`;
+      case "deploy":
+        // Game uploads. Glitch Hosting is a separate product with its own page.
+        return `${base}/games/admin/${encodeURIComponent(input.titleId)}/deploy`;
       case "hosting":
         return `${base}/games/admin/${encodeURIComponent(input.titleId)}/hosting`;
       case "distribution":

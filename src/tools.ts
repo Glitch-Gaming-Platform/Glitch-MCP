@@ -3963,7 +3963,7 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
     async (client, input) => {
       const titleId = client.resolveTitleId(input.title_id);
       const data = await client.listDeployments(titleId);
-      return toolSuccess({ title: "Game deployments", summary: "Builds/deployments for this title.", data, links: [{ name: "Open deploy", url: client.dashboardUrl("title", { titleId }) }] });
+      return toolSuccess({ title: "Game deployments", summary: "Builds/deployments for this title.", data, links: [{ name: "Open deploy", url: client.dashboardUrl("deploy", { titleId }) }] });
     }
   ),
 
@@ -3976,7 +3976,7 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
     async (client, input) => {
       const titleId = client.resolveTitleId(input.title_id);
       const data = await client.updateDeploymentStatus(titleId, input.build_id, { status: input.status });
-      return toolSuccess({ title: "Deployment status updated", summary: `Build ${input.build_id} set to ${input.status}.`, data, links: [{ name: "Open deploy", url: client.dashboardUrl("title", { titleId }) }] });
+      return toolSuccess({ title: "Deployment status updated", summary: `Build ${input.build_id} set to ${input.status}.`, data, links: [{ name: "Open deploy", url: client.dashboardUrl("deploy", { titleId }) }] });
     }
   ),
 
@@ -4072,7 +4072,7 @@ export const glitchToolDefinitions: readonly GlitchToolDefinition[] = [
           title: "Game build deployed",
           summary: `Uploaded ${source.fileName} and registered a ${input.build_type}/${input.deployment_type} deployment (v${input.version_string}). Processing runs asynchronously; verify the active ready build and public play response before calling it launch-ready. ${input.deployment_type === "container" ? "This is an image for a separate Hosting service, not a playable game; for a game with a backend use node." : "Hosting is included; no Hosting site or service is needed."}`,
           data: build,
-          links: [{ name: "Open deploy", url: client.dashboardUrl("title", { titleId }) }]
+          links: [{ name: "Open deploy", url: client.dashboardUrl("deploy", { titleId }) }]
         });
       } finally {
         await source.close();

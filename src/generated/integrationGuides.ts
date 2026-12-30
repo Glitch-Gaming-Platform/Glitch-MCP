@@ -649,6 +649,15 @@ Checkout and restoration must run inside an in-game modal/overlay iframe. Never 
 * ServerCapacityModel and GameDeploymentController in the backend.
 */
 var DEPLOYMENT_PATH_TITLE = "Start here: a game upload already includes its hosting";
+var DEPLOYMENT_PATH_PAGES = [[
+	"**Deploy**",
+	"`https://www.glitch.fun/games/admin/{title_id}/deploy`",
+	"Put the game itself on Glitch. The hosting it needs, including its own backend with `node`, is already part of the upload."
+], [
+	"**Hosting**",
+	"`https://www.glitch.fun/games/admin/{title_id}/hosting`",
+	"The separate Hosting product: standalone websites, custom domains, managed databases and services."
+]];
 var DEPLOYMENT_PATH_RUNTIMES = [
 	{
 		type: "iframe",
@@ -745,6 +754,13 @@ var buildDeploymentPathMarkdown = () => [
 	"**Uploading a game to Glitch puts it online. Glitch provides the hosting that deployment type needs, including a running server for `node` and streaming servers for native and Unreal games.** Upload it with the Deploy page, the deploy CLI or `glitch_deploy_game_build`. That is the whole deployment.",
 	"",
 	"**Glitch Hosting is a separate product** for websites, databases and standalone services. A game played on Glitch does not need it to go online or to have a backend. \"The game needs a backend\" is not by itself a reason to use Hosting or an outside server.",
+	"",
+	"### Two different dashboard pages",
+	"| Page | Address | What it is for |",
+	"| --- | --- | --- |",
+	...DEPLOYMENT_PATH_PAGES.map((page) => `| ${page.join(" | ")} |`),
+	"",
+	"Send the developer to the Deploy page for the game. A link to one page is not a reason to use the other product.",
 	"",
 	"### What each game upload includes",
 	"| deployment_type | Use it for | What Glitch runs for you | Its own backend |",
