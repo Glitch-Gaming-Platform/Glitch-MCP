@@ -2,6 +2,8 @@
 
 ## 0.21.0 — December 30, 2026
 
+- The deploy guide warns that a streamed or Unreal demo or playtest replaces the live
+  production build, because a game has one set of streaming machines.
 - Each `node` build type (production, demo, playtest) has its own server and address, and
   setting an older `node` build to ready now puts its server back. When that needs a new
   deployment, `glitch_update_deployment_status` reports processing and the current version
