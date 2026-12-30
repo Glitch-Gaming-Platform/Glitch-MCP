@@ -2814,6 +2814,11 @@ var gameSaveConflictResponseFields = [
 		"Save slot that has the conflict."
 	],
 	[
+		"save_id",
+		"uuid",
+		"Cloud save that holds the conflict. Use it in the resolve path."
+	],
+	[
 		"server_version",
 		"integer",
 		"Server version that won the optimistic concurrency check."
@@ -4786,7 +4791,7 @@ var buildCloudSaveLlmDoc = (titleId, context = {}) => {
 	const t = titleId;
 	const touchConfig = context?.title?.touch_mapping_config || null;
 	return [
-		header$1(t, "Configuration (Cloud Save + Guest Trial Handoff + Touch Mapping)", "Implement every game-facing configuration feature shown on this page: normal authenticated Cloud Save with checksum integrity and optimistic-concurrency conflict handling, the additive opt-in Store guest checkpoint message bridge, plus the touch-mapping JSON schema used for mobile virtual controls. You MUST base64-encode raw save bytes, send a SHA-256 checksum OF THE DECODED BYTES, and handle the 409 conflict flow. Existing games may ignore guest checkpoint messages without changing their current behavior.", `- Cloud Save runtime calls use a **title token** from the client. The player is resolved from the \`install_id\` in the path (from the Technical Integration step).
+		header$1(t, "Configuration (Cloud Save + Guest Trial Handoff + Touch Mapping)", "Implement every game-facing configuration feature shown on this page: normal authenticated Cloud Save with checksum integrity and optimistic-concurrency conflict handling, the additive opt-in Store guest checkpoint message bridge, the guest save messages that keep guest progress in Safari and on iPhone, plus the touch-mapping JSON schema used for mobile virtual controls. You MUST base64-encode raw save bytes, send a SHA-256 checksum OF THE DECODED BYTES, and handle the 409 conflict flow. Existing games may ignore guest checkpoint messages without changing their current behavior.", `- Cloud Save runtime calls use a **title token** from the client. The player is resolved from the \`install_id\` in the path (from the Technical Integration step).
 - The optional Store guest checkpoint bridge is authenticated and claimed by the Glitch parent page. The game iframe MUST NOT receive the play-session token or call the guest checkpoint endpoints itself.
 - Touch Mapping configuration is a developer/admin title update. Do not let shipped clients mutate \`touch_mapping_config\`.`),
 		buildContextBlock(t, context),
@@ -4797,6 +4802,103 @@ var buildCloudSaveLlmDoc = (titleId, context = {}) => {
 		"- `touch_mapping_config` is configuration metadata on the title record. It is not a save slot and it is not per-player cloud data.",
 		"\n## Current Touch Mapping Config Loaded On This Page",
 		touchConfig ? code$1("json", safeJson(touchConfig)) : "- No `touch_mapping_config` was loaded on the title record. Treat this as an empty mapping: `{ \"version\": \"2.0\", \"controls\": [] }`.",
+		"\n## Keep Guest Progress Between Visits (needed for Safari and iPhone)",
+		"- Safari, and every browser on iPhone and iPad, deletes `localStorage` and `IndexedDB` of a game frame as soon as the browser is closed. A guest who saves only inside the frame starts from zero at the next visit. The Glitch play page can keep the save instead and give it back at the next start.",
+		"- Use this for every browser game that lets guests play and keeps progress. It also keeps guest progress in all browsers when the game moves to another address, for example from `iframe` to `node`.",
+		"- The game starts every exchange with `window.parent.postMessage`. The page answers with the same `request_id`. Accept answers only when `event.source === window.parent` and `sender` is `aegis-parent`.",
+		"- Send `aegis_guest_save_load` before the game starts and before `game_ready`. Wait about one second. Without an answer, start normally with the game's own storage.",
+		"- Send `aegis_guest_save_store` after every save, one at a time, with the last known `revision` as `base_revision` (0 for the first save).",
+		"- `signed_in` means: use the normal Cloud Save endpoints below. Do not send `store` for signed-in players.",
+		"- When the guest signs in, Glitch uploads the kept save to Cloud Save before the game starts again and reports it after `game_ready` with the `aegis_guest_checkpoint_claim_result` message described in the next section. `checkpoint_id` is then `null`. Handle `conflict` with the normal conflict flow.",
+		"- Limits: 5 MB of raw bytes for each slot and 3 slots for each title. Glitch keeps 50 MB for all games together and removes the save that was not used for the longest time.",
+		"- The save is on the player's own device and the player can change it. Never trust it for purchases, scores or achievements. Safari can also delete it after a week without a visit, so keep offering an account.",
+		"- This is separate from the trial handoff below. A game can use both.",
+		markdownTable([
+			"from → to",
+			"message",
+			"fields besides `sender`, `type` and `request_id`"
+		], [
+			[
+				"game → page",
+				"`aegis_guest_save_load`",
+				"`slot_index`"
+			],
+			[
+				"page → game",
+				"`aegis_guest_save_loaded`",
+				"`slot_index`, `status`: `found`, `empty`, `signed_in` or `unavailable`. With `found` also `payload`, `checksum`, `revision`, `saved_at`"
+			],
+			[
+				"game → page",
+				"`aegis_guest_save_store`",
+				"`slot_index` (0 to 99), `payload` (Base64), `checksum` (lowercase SHA-256 of the raw bytes), `base_revision`, optional `game_version`"
+			],
+			[
+				"page → game",
+				"`aegis_guest_save_stored`",
+				"`slot_index`, `revision`, `saved_at`"
+			],
+			[
+				"game → page",
+				"`aegis_guest_save_clear`",
+				"`slot_index`. Send it when the player deletes the progress"
+			],
+			[
+				"page → game",
+				"`aegis_guest_save_cleared`",
+				"`slot_index`, `revision`"
+			],
+			[
+				"page → game",
+				"`aegis_guest_save_failed`",
+				"`slot_index`, `code`. With `STALE_REVISION` also the current `revision` and `saved_at`"
+			]
+		]),
+		markdownTable(["code", "what the game does"], [
+			["`STALE_REVISION`", "Another tab saved later. Load that save or ask the player. Never overwrite it silently."],
+			["`TOO_LARGE`", "Make the save smaller than 5 MB."],
+			["`SLOT_LIMIT_REACHED`", "Use one of the three slots that exist, or clear one."],
+			["`CHECKSUM_MISMATCH`, `INVALID_REQUEST`", "Correct the message. The last good save is still there."],
+			["`STORAGE_FULL`, `STORAGE_UNAVAILABLE`", "The browser refuses storage, for example in a private window. Play on without it."],
+			["`BUSY`", "Too many messages at once. Wait for the answers and send the newest save."],
+			["`NOT_A_GUEST`", "Use Cloud Save."]
+		]),
+		code$1("js", `const waiting = new Map();
+window.addEventListener('message', (event) => {
+  if (event.source !== window.parent || event.data?.sender !== 'aegis-parent') return;
+  const answer = waiting.get(event.data.request_id);
+  if (answer) { waiting.delete(event.data.request_id); answer(event.data); }
+});
+const askGlitch = (type, body, timeoutMs) => new Promise((resolve) => {
+  if (window.parent === window) { resolve(null); return; }
+  const request_id = crypto.randomUUID();
+  waiting.set(request_id, resolve);
+  window.parent.postMessage({ sender: 'aegis-bridge', type, request_id, slot_index: 0, ...body }, '*');
+  setTimeout(() => { waiting.delete(request_id); resolve(null); }, timeoutMs);
+});
+
+let revision = 0;
+
+// Before the game starts, and before game_ready.
+async function loadGuestSave() {
+  const answer = await askGlitch('aegis_guest_save_load', {}, 1000);
+  if (answer?.status !== 'found') return null; // null, empty, signed_in, unavailable
+  revision = answer.revision;
+  return Uint8Array.from(atob(answer.payload), (char) => char.charCodeAt(0));
+}
+
+// After every save. rawBytes is a Uint8Array.
+async function storeGuestSave(rawBytes) {
+  const digest = await crypto.subtle.digest('SHA-256', rawBytes);
+  const checksum = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+  let binary = '';
+  for (let offset = 0; offset < rawBytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...rawBytes.subarray(offset, offset + 0x8000));
+  }
+  const answer = await askGlitch('aegis_guest_save_store', { payload: btoa(binary), checksum, base_revision: revision }, 10000);
+  if (answer?.type === 'aegis_guest_save_stored') revision = answer.revision;
+  return answer; // STALE_REVISION: another tab saved later. Load that save, do not overwrite it.
+}`),
 		"\n## Optional Store Guest Trial Progress Handoff",
 		"- This is an additive iframe message bridge. Existing games that do not implement it continue through the unchanged trial-expiration and login flow.",
 		"- Glitch may request a snapshot every two minutes and near 60 and 10 seconds remaining. Requests are best-effort and have a short deadline; never pause or fail gameplay if staging fails.",

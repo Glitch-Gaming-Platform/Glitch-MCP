@@ -2,6 +2,9 @@
 
 ## 0.21.0 — December 30, 2026
 
+- The Cloud Save guide covers the new guest save messages (`aegis_guest_save_load`, `_store`
+  and `_clear`). The Glitch play page keeps a guest's progress, which Safari and iPhone
+  otherwise delete from the game frame when the browser is closed.
 - The deploy guide warns that a streamed or Unreal demo or playtest replaces the live
   production build, because a game has one set of streaming machines.
 - Each `node` build type (production, demo, playtest) has its own server and address, and
