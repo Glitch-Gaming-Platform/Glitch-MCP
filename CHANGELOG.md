@@ -1,14 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.21.0 — December 30, 2026
 
 - Each `node` build type (production, demo, playtest) has its own server and address, and
   setting an older `node` build to ready now puts its server back. When that needs a new
   deployment, `glitch_update_deployment_status` reports processing and the current version
   stays live until the older one is ready.
-
-## 0.21.0 — December 30, 2026
-
 - The instructions and guides name the two dashboard pages: Deploy for game uploads and
   Hosting for the separate Hosting product. "Open deploy" links now open the Deploy page.
 - Deployment instructions now say plainly that a normal game upload includes its hosting for
