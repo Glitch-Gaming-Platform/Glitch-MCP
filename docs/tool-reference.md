@@ -1505,6 +1505,41 @@ Optional arguments: `keyword` (single term), `window_days` (1-90, default 30), `
 
 Counts are observed usage, not search volume: YouTube does not expose hashtag search volume. Each term is cached for 24 hours, `refresh: true` refetches only terms cached over an hour ago, and each scheduler gets 15 new term lookups a day, so reuse keywords. Errors carry a `code`: `youtube_connection_required` / `youtube_reconnect_required` (connect or reconnect YouTube), `youtube_hashtag_daily_limit` or `youtube_quota_exceeded` (HTTP 429, retry later), `youtube_provider_error` (HTTP 502). The hosted connector exposes the same research as the `research_youtube_hashtags` tool.
 
+## Facebook and Instagram stories via MCP
+
+`posts.create` and `posts.update` accept `media_type`, which chooses where the post appears:
+
+| Platform | `media_type` |
+| --- | --- |
+| Facebook Page | `FEED` (default), `STORY` |
+| Instagram | `FEED` (default), `REEL`, `STORY` |
+
+On `title_updates.create` and `title_updates.update`, use `facebook_media_type` and `instagram_media_type`; the posts scheduled from the update follow them.
+
+```json
+{
+  "title_id": "<your-title-id>",
+  "operation": "posts.create",
+  "arguments": {
+    "scheduler_id": "<owned-scheduler-id>",
+    "social_platform": "facebook",
+    "media_type": "STORY",
+    "media_id": "<image-or-video-media-id>",
+    "status": "scheduled",
+    "scheduled_at": "2027-01-15T17:00:00Z"
+  },
+  "confirm": true
+}
+```
+
+- A story holds exactly one image or one 3 to 60 second video. For several images, create one story each.
+- 1080x1920 (9:16) fills the screen. Glitch converts other formats, GIFs and, on Facebook, videos with another shape or a low resolution.
+- Stories show no caption, link, hashtags or first comment, so `content` is optional. Put text inside the image or video.
+- Stories disappear after 24 hours and take no comments. Instagram reports statistics only while a story is live; Glitch does not report views of Facebook stories.
+- If a story cannot be confirmed after Facebook stops answering, the post fails with a note to check the Page first, so it is not posted twice.
+
+The hosted connector has the same `media_type` in `create_social_post` and `update_social_post`.
+
 ## YouTube playlists via MCP
 
 Posts to YouTube can go straight into playlists of the channel connected to the scheduler. `glitch_social_operation` has these operations:

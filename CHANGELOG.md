@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.22.0 — December 31, 2026
+
+- Facebook Page stories: `glitch_social_operation` `posts.create` and `posts.update` accept
+  `media_type` `STORY` for Facebook as well as Instagram, and `title_updates.create` and
+  `title_updates.update` accept `facebook_media_type` and `instagram_media_type`. A story
+  takes one image or one 3 to 60 second video and needs no `content`.
+
 ## 0.21.0 — December 30, 2026
 
 - The Cloud Save guide covers the new guest save messages (`aegis_guest_save_load`, `_store`
