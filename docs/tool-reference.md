@@ -1505,6 +1505,37 @@ Optional arguments: `keyword` (single term), `window_days` (1-90, default 30), `
 
 Counts are observed usage, not search volume: YouTube does not expose hashtag search volume. Each term is cached for 24 hours, `refresh: true` refetches only terms cached over an hour ago, and each scheduler gets 15 new term lookups a day, so reuse keywords. Errors carry a `code`: `youtube_connection_required` / `youtube_reconnect_required` (connect or reconnect YouTube), `youtube_hashtag_daily_limit` or `youtube_quota_exceeded` (HTTP 429, retry later), `youtube_provider_error` (HTTP 502). The hosted connector exposes the same research as the `research_youtube_hashtags` tool.
 
+## Cross-promotion daily caps via MCP
+
+Two caps limit how much a game promotes other games in 24 hours, over all its partnerships. Read them with `cross_promotion.limits` and change them with `cross_promotion.update_limits`:
+
+| Argument | Covers | Default | Maximum |
+| --- | --- | --- | --- |
+| `total_daily_limit` | The whole game: every partner, account and scheduler together | 5 | 20 |
+| `account_daily_limit` | Each connected social account, across all partners and kinds of action | 3 | 10 |
+
+```json
+{
+  "title_id": "<your-title-id>",
+  "operation": "cross_promotion.update_limits",
+  "arguments": {
+    "scheduler_id": "<owned-scheduler-id>",
+    "total_daily_limit": 4,
+    "account_daily_limit": 2
+  },
+  "confirm": true
+}
+```
+
+- Only the fields sent change. `null` goes back to the default.
+- `used_last_24_hours` returns how many actions count right now, in `total` and per platform in `accounts`.
+- Each partnership also has its own `daily_limit` (`cross_promotion.update_settings`). Whichever limit is reached first applies.
+- Reposts, shares, likes, comments and quotes count, automatic or approved. Failed, skipped and undone ones do not, and neither do Twitch raids and shoutouts.
+- Lowering a cap removes planned automatic shares that no longer fit. Anything the user approved is kept and waits for a free moment.
+- Approving an action while a cap is reached is refused with the reason.
+
+The hosted connector exposes the same caps as the `get_cross_promotion_limits` and `update_cross_promotion_limits` tools.
+
 ## Facebook and Instagram stories via MCP
 
 `posts.create` and `posts.update` accept `media_type`, which chooses where the post appears:

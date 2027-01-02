@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.23.0 — January 2, 2027
+
+- Daily caps for cross-promotion, so a game never promotes its partners more than itself:
+  `glitch_social_operation` has `cross_promotion.limits` and `cross_promotion.update_limits`.
+  `total_daily_limit` covers the whole game, every partner and account together (default 5,
+  at most 20). `account_daily_limit` covers each connected social account (default 3, at most
+  10). Both count 24 hours and apply to every game, next to the `daily_limit` of each
+  partnership. Lowering a cap removes planned automatic shares that no longer fit.
+
 ## 0.22.0 — December 31, 2026
 
 - Facebook Page stories: `glitch_social_operation` `posts.create` and `posts.update` accept
